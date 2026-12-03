@@ -4,20 +4,26 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
-import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
 
+import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+
+import { Test } from "forge-std/Test.sol";
+
+import { DynamicBalances } from "../../contracts/instructions/amm/DynamicBalances.sol";
+import { XYCSwap } from "../../contracts/instructions/amm/XYCSwap.sol";
+import { PatchSwapRegisters } from "../../contracts/instructions/common/Debug.sol";
+
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouterDebug, AquaSwapVMRouter, SwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
-import { SwapRegisters } from "../../contracts/libs/VM.sol";
-import { DynamicBalances } from "../../contracts/instructions/Balances.sol";
-import { XYCSwap } from "../../contracts/instructions/XYCSwap.sol";
-import { PatchSwapRegisters } from "../../contracts/instructions/Debug.sol";
+
+import { SwapRegisters } from "../../contracts/libs/vm/VM.sol";
+
+import { AquaSwapVMHelper } from "./helpers/AquaSwapVMHelper.sol";
+import { AquaSwapVMRouter, DeployCode, SwapVMRouter, SwapVMRouterDebug, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+
+import { WETHMock } from "./mocks/WETHMock.sol";
 
 import { dynamic } from "./utils/Dynamic.sol";
-import { AquaSwapVMHelper } from "./helpers/AquaSwapVMHelper.sol";
-import { WETHMock } from "./mocks/WETHMock.sol";
 
 /// @dev Has no receive/fallback, so any plain ETH transfer to it fails
 contract EthRejector {}

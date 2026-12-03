@@ -4,12 +4,11 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { SafeERC20, IERC20 } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
 import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
 
-import { ProtocolFee } from "./VM.sol";
+import { IERC20, SafeERC20 } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
 
-import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
+import { ProtocolFee } from "./vm/VM.sol";
 
 /// @notice Encoded fee receiver and fee percentages
 /// @dev Encoding: [address receiver, bytes6 _, uint24 surplusBps, uint24 feeBps]

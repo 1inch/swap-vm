@@ -4,12 +4,14 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { ISwapVM } from "../interfaces/ISwapVM.sol";
-import { StorageSlots } from "../libs/StorageSlots.sol";
-import { MakerTraits, MakerTraitsLib } from "../libs/MakerTraits.sol";
+import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
 
 import { ECDSA } from "@1inch/solidity-utils/contracts/libraries/ECDSA.sol";
-import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
+
+import { ISwapVM } from "../interfaces/ISwapVM.sol";
+
+import { StorageSlots } from "../libs/StorageSlots.sol";
+import { MakerTraits, MakerTraitsLib } from "../libs/traits/MakerTraits.sol";
 
 library OrderRegistratorLib {
     /// @dev Order already known

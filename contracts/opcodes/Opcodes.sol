@@ -4,30 +4,35 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Context } from "../libs/VM.sol";
-import { Opcode } from "../libs/OpcodeList.sol";
+import { Decay, DecayExternal } from "../instructions/amm/Decay.sol";
+import { DynamicBalances, DynamicBalancesExternal } from "../instructions/amm/DynamicBalances.sol";
+import { PeggedSwap } from "../instructions/amm/PeggedSwap.sol";
+import { XYCConcentrateSwap } from "../instructions/amm/XYCConcentrate.sol";
+import { XYCSwap } from "../instructions/amm/XYCSwap.sol";
+import { Deadline, Revert, Salt, Stop } from "../instructions/common/Controls.sol";
+import { Jump, JumpIfDirection, JumpIfTokenIn, JumpIfTokenOut } from "../instructions/common/Jumps.sol";
+import { PrivateOrder } from "../instructions/common/PrivateOrder.sol";
+import { RequireMinRate } from "../instructions/common/RequireMinRate.sol";
+import { ValidateSeriesEpoch, ValidateSeriesEpochExternal } from "../instructions/common/SeriesEpochManager.sol";
+import { OnlyTakerTokenBalanceGte, OnlyTakerTokenBalanceNonZero, OnlyTakerTokenSupplyShareGte, OnlyTxOriginTokenBalanceNonZero } from "../instructions/common/TokenValidators.sol";
+import { Whitelist } from "../instructions/common/Whitelist.sol";
+import { WhitelistSequential } from "../instructions/common/WhitelistSequential.sol";
+import { BaseFeeAdjuster } from "../instructions/limit/BaseFeeAdjuster.sol";
+import { DutchAuction } from "../instructions/limit/DutchAuction.sol";
+import { FillGridAdjuster } from "../instructions/limit/FillGridAdjuster.sol";
+import { InvalidateBit, InvalidateBitExternal } from "../instructions/limit/InvalidateBit.sol";
+import { InvalidateTokenIn, InvalidateTokenInExternal, InvalidateTokenOut, InvalidateTokenOutExternal } from "../instructions/limit/InvalidateToken.sol";
+import { LimitSwap, LimitSwapFullAmount } from "../instructions/limit/LimitSwap.sol";
+import { OraclePriceAdjuster } from "../instructions/limit/OraclePriceAdjuster.sol";
+import { PiecewiseLinearSurcharge } from "../instructions/limit/PiecewiseLinearSurcharge.sol";
+import { StaticBalances } from "../instructions/limit/StaticBalances.sol";
+import { Extruction } from "../instructions/mixin/Extruction.sol";
+import { FeeFlatIn } from "../instructions/mixin/FeeFlatIn.sol";
+import { FeeFlatOut } from "../instructions/mixin/FeeFlatOut.sol";
+import { FeeProtocol } from "../instructions/mixin/FeeProtocol.sol";
+import { FeeProtocolSurplus } from "../instructions/mixin/FeeProtocolSurplus.sol";
 
-import { Stop, Revert, Deadline, Salt } from "../instructions/Controls.sol";
-import { Jump, JumpIfDirection, JumpIfTokenIn, JumpIfTokenOut } from "../instructions/Jumps.sol";
-import { OnlyTakerTokenBalanceNonZero, OnlyTakerTokenBalanceGte, OnlyTakerTokenSupplyShareGte, OnlyTxOriginTokenBalanceNonZero } from "../instructions/TokenValidators.sol";
-import { DynamicBalancesExternal, StaticBalances, DynamicBalances } from "../instructions/Balances.sol";
-import { InvalidateBit, InvalidateTokenIn, InvalidateTokenOut, InvalidateBitExternal, InvalidateTokenInExternal, InvalidateTokenOutExternal } from "../instructions/Invalidators.sol";
-import { XYCSwap } from "../instructions/XYCSwap.sol";
-import { XYCConcentrateSwap } from "../instructions/XYCConcentrate.sol";
-import { Decay, DecayExternal } from "../instructions/Decay.sol";
-import { LimitSwap, LimitSwapFullAmount } from "../instructions/LimitSwap.sol";
-import { RequireMinRate } from "../instructions/MinRate.sol";
-import { DutchAuction } from "../instructions/DutchAuction.sol";
-import { BaseFeeAdjuster } from "../instructions/BaseFeeAdjuster.sol";
-import { FillGridAdjuster } from "../instructions/FillGridAdjuster.sol";
-import { FeeFlatIn, FeeFlatOut } from "../instructions/FeeFlat.sol";
-import { FeeProtocol, FeeProtocolSurplus } from "../instructions/FeeProtocol.sol";
-import { Extruction } from "../instructions/Extruction.sol";
-import { PeggedSwap } from "../instructions/PeggedSwap.sol";
-import { ValidateSeriesEpoch, ValidateSeriesEpochExternal } from "../instructions/SeriesEpochManager.sol";
-import { PrivateOrder, WhitelistCoequal, WhitelistSequential } from "../instructions/Whitelist.sol";
-import { PiecewiseLinearSurcharge } from "../instructions/PiecewiseLinearSurcharge.sol";
-import { OraclePriceAdjuster } from "../instructions/OraclePriceAdjuster.sol";
+import { Context } from "../libs/vm/VM.sol";
 
 contract Opcodes is
     DynamicBalancesExternal,
@@ -52,7 +57,7 @@ contract Opcodes is
         else if (opcode == OnlyTakerTokenSupplyShareGte.opcode.asU8()) OnlyTakerTokenSupplyShareGte.exec(ctx, args);
         else if (opcode == OnlyTxOriginTokenBalanceNonZero.opcode.asU8()) OnlyTxOriginTokenBalanceNonZero.exec(ctx, args);
         else if (opcode == PrivateOrder.opcode.asU8()) PrivateOrder.exec(ctx, args);
-        else if (opcode == WhitelistCoequal.opcode.asU8()) WhitelistCoequal.exec(ctx, args);
+        else if (opcode == Whitelist.opcode.asU8()) Whitelist.exec(ctx, args);
         else if (opcode == WhitelistSequential.opcode.asU8()) WhitelistSequential.exec(ctx, args);
         else if (opcode == JumpIfDirection.opcode.asU8()) JumpIfDirection.exec(ctx, args);
         else if (opcode == JumpIfTokenIn.opcode.asU8()) JumpIfTokenIn.exec(ctx, args);

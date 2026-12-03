@@ -5,30 +5,30 @@ pragma solidity ^0.8.27;
 /// @custom:copyright © 2026 Degensoft Ltd
 
 import { SafeCast } from "@openzeppelin/contracts/utils/math/SafeCast.sol";
+
 import { CalldataParse } from "@1inch/solidity-utils/contracts/libraries/CalldataParse.sol";
 
-import { MemoryPtr, MemoryPtrLib } from "../libs/MemoryPtr.sol";
-import { StaticBalances } from "../instructions/Balances.sol";
-import { LimitSwap, LimitSwapFullAmount } from "../instructions/LimitSwap.sol";
-import { XYCConcentrateSwap } from "../instructions/XYCConcentrate.sol";
-import { FeeFlatIn } from "../instructions/FeeFlat.sol";
-import { Decay } from "../instructions/Decay.sol";
-import { FeeProtocol, FeeProtocolSurplus } from "../instructions/FeeProtocol.sol";
-import { InvalidateBit, InvalidateTokenIn, InvalidateTokenOut } from "../instructions/Invalidators.sol";
-import { Jump } from "../instructions/Jumps.sol";
-import { PrivateOrder, WhitelistCoequal } from "../instructions/Whitelist.sol";
-import { PiecewiseLinearSurcharge } from "../instructions/PiecewiseLinearSurcharge.sol";
-import { OraclePriceAdjuster } from "../instructions/OraclePriceAdjuster.sol";
-import { BaseFeeAdjuster } from "../instructions/BaseFeeAdjuster.sol";
-import { FillGridAdjuster } from "../instructions/FillGridAdjuster.sol";
-import {
-    OnlyTakerTokenBalanceNonZero,
-    OnlyTakerTokenBalanceGte,
-    OnlyTakerTokenSupplyShareGte,
-    OnlyTxOriginTokenBalanceNonZero
-} from "../instructions/TokenValidators.sol";
-import { Deadline, Salt } from "../instructions/Controls.sol";
-import { ValidateSeriesEpoch } from "../instructions/SeriesEpochManager.sol";
+import { Decay } from "../instructions/amm/Decay.sol";
+import { XYCConcentrateSwap } from "../instructions/amm/XYCConcentrate.sol";
+import { Deadline, Salt } from "../instructions/common/Controls.sol";
+import { Jump } from "../instructions/common/Jumps.sol";
+import { PrivateOrder } from "../instructions/common/PrivateOrder.sol";
+import { ValidateSeriesEpoch } from "../instructions/common/SeriesEpochManager.sol";
+import { OnlyTakerTokenBalanceGte, OnlyTakerTokenBalanceNonZero, OnlyTakerTokenSupplyShareGte, OnlyTxOriginTokenBalanceNonZero } from "../instructions/common/TokenValidators.sol";
+import { Whitelist } from "../instructions/common/Whitelist.sol";
+import { BaseFeeAdjuster } from "../instructions/limit/BaseFeeAdjuster.sol";
+import { FillGridAdjuster } from "../instructions/limit/FillGridAdjuster.sol";
+import { InvalidateBit } from "../instructions/limit/InvalidateBit.sol";
+import { InvalidateTokenIn, InvalidateTokenOut } from "../instructions/limit/InvalidateToken.sol";
+import { LimitSwap, LimitSwapFullAmount } from "../instructions/limit/LimitSwap.sol";
+import { OraclePriceAdjuster } from "../instructions/limit/OraclePriceAdjuster.sol";
+import { PiecewiseLinearSurcharge } from "../instructions/limit/PiecewiseLinearSurcharge.sol";
+import { StaticBalances } from "../instructions/limit/StaticBalances.sol";
+import { FeeFlatIn } from "../instructions/mixin/FeeFlatIn.sol";
+import { FeeProtocol } from "../instructions/mixin/FeeProtocol.sol";
+import { FeeProtocolSurplus } from "../instructions/mixin/FeeProtocolSurplus.sol";
+
+import { MemoryPtr, MemoryPtrLib } from "../libs/utils/MemoryPtr.sol";
 
 /// @dev Library for on-chain orders validation
 ///   Prefixes does not impact amounts calculation, so arbitrary allowed
@@ -156,7 +156,7 @@ library Strategies {
     /// @notice Fusion order: the maker sells `balanceOut` for at least `balanceIn` or buys `balanceIn` for at most
     ///   `balanceOut` in one direction, with a Dutch auction price and optional resolver benefits
     /// @dev Every feature is optional, in program order after `prefix` and `StaticBalances`:
-    ///   - Whitelist, `WhitelistCoequal`: whitelisted resolvers skip the access token and receive the fee discount,
+    ///   - Whitelist, `Whitelist`: whitelisted resolvers skip the access token and receive the fee discount,
     ///     while public takers use the public branch. Empty `whitelistResolvers` disables
     ///   - Access token, `OnlyTakerTokenBalanceNonZero`: the public taker holds `accessToken`. `address(0)` disables
     ///   - Fees, `FeeProtocol`: `feeReceivers` charged to the taker, whitelisted resolvers get `whitelistFeeDiscount`
@@ -218,7 +218,7 @@ library Strategies {
         MemoryPtr ptrStart = MemoryPtrLib.alloc(
             _checkPrefix(prefix) +
             StaticBalances.sizeOf() +
-            (hasWhitelist ? WhitelistCoequal.sizeOf(args.whitelistResolvers.length) : 0) +
+            (hasWhitelist ? Whitelist.sizeOf(args.whitelistResolvers.length) : 0) +
             (hasGate ? OnlyTakerTokenBalanceNonZero.sizeOf() : 0) +
             (hasFees ? FeeProtocol.sizeOf(args.feeReceivers.length, noProviders.length) : 0) +
             (hasWhitelist ? Jump.sizeOf() : 0) +
@@ -238,7 +238,7 @@ library Strategies {
 
         // The whitelist target is patched once the public-only sections it skips are written
         MemoryPtr ptrWhitelist = ptr;
-        if (hasWhitelist) ptr = WhitelistCoequal.build(ptr, 0, args.whitelistResolvers);
+        if (hasWhitelist) ptr = Whitelist.build(ptr, 0, args.whitelistResolvers);
 
         // Public branch, ends with the jump over the whitelisted one
         if (hasGate) ptr = OnlyTakerTokenBalanceNonZero.build(ptr, args.accessToken);
@@ -247,7 +247,7 @@ library Strategies {
         if (hasWhitelist) ptr = Jump.build(ptr, 0);
 
         // Whitelisted branch, the jump target is patched once the whitelisted fees it skips are written
-        if (hasWhitelist) WhitelistCoequal.patchNextPC(ptrWhitelist, ptr.sub(ptrStart).toUint16());
+        if (hasWhitelist) Whitelist.patchNextPC(ptrWhitelist, ptr.sub(ptrStart).toUint16());
         if (hasWhitelist && hasFees) ptr = FeeProtocol.build(ptr, args.sell, whitelistedReceivers, noProviders);
         if (hasWhitelist) Jump.patchNextPC(ptrJump, ptr.sub(ptrStart).toUint16());
 

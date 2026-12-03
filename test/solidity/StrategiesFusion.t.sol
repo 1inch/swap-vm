@@ -4,30 +4,40 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
 import { SafeCast } from "@openzeppelin/contracts/utils/math/SafeCast.sol";
+
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 
-import { dynamic } from "./utils/Dynamic.sol";
+import { Test } from "forge-std/Test.sol";
+
+import { Deadline, Salt } from "../../contracts/instructions/common/Controls.sol";
+import { Jump } from "../../contracts/instructions/common/Jumps.sol";
+import { PrivateOrder } from "../../contracts/instructions/common/PrivateOrder.sol";
+import { OnlyTakerTokenBalanceNonZero } from "../../contracts/instructions/common/TokenValidators.sol";
+import { Whitelist } from "../../contracts/instructions/common/Whitelist.sol";
+import { BaseFeeAdjuster } from "../../contracts/instructions/limit/BaseFeeAdjuster.sol";
+import { FillGridAdjuster } from "../../contracts/instructions/limit/FillGridAdjuster.sol";
+import { InvalidateBit } from "../../contracts/instructions/limit/InvalidateBit.sol";
+import { InvalidateTokenIn, InvalidateTokenOut } from "../../contracts/instructions/limit/InvalidateToken.sol";
+import { LimitSwap, LimitSwapFullAmount } from "../../contracts/instructions/limit/LimitSwap.sol";
+import { OraclePriceAdjuster } from "../../contracts/instructions/limit/OraclePriceAdjuster.sol";
+import { PiecewiseLinearSurcharge } from "../../contracts/instructions/limit/PiecewiseLinearSurcharge.sol";
+import { StaticBalances } from "../../contracts/instructions/limit/StaticBalances.sol";
+import { FeeProtocol } from "../../contracts/instructions/mixin/FeeProtocol.sol";
+import { FeeProtocolSurplus } from "../../contracts/instructions/mixin/FeeProtocolSurplus.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
-import { Strategies } from "../../contracts/strategies/Strategies.sol";
-import { MakerTraitsLib } from "../../contracts/libs/MakerTraits.sol";
+
 import { Time } from "../../contracts/libs/Time.sol";
-import { StaticBalances } from "../../contracts/instructions/Balances.sol";
-import { LimitSwap, LimitSwapFullAmount } from "../../contracts/instructions/LimitSwap.sol";
-import { FeeProtocol, FeeProtocolSurplus } from "../../contracts/instructions/FeeProtocol.sol";
-import { InvalidateBit, InvalidateTokenIn, InvalidateTokenOut } from "../../contracts/instructions/Invalidators.sol";
-import { Jump } from "../../contracts/instructions/Jumps.sol";
-import { PrivateOrder, WhitelistCoequal } from "../../contracts/instructions/Whitelist.sol";
-import { PiecewiseLinearSurcharge } from "../../contracts/instructions/PiecewiseLinearSurcharge.sol";
-import { OraclePriceAdjuster } from "../../contracts/instructions/OraclePriceAdjuster.sol";
-import { BaseFeeAdjuster } from "../../contracts/instructions/BaseFeeAdjuster.sol";
-import { FillGridAdjuster } from "../../contracts/instructions/FillGridAdjuster.sol";
-import { OnlyTakerTokenBalanceNonZero } from "../../contracts/instructions/TokenValidators.sol";
-import { Deadline, Salt } from "../../contracts/instructions/Controls.sol";
+import { MakerTraitsLib } from "../../contracts/libs/traits/MakerTraits.sol";
+
+import { Strategies } from "../../contracts/strategies/Strategies.sol";
+
+import { DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+
 import { PriceOracleMock } from "./mocks/PriceOracleMock.sol";
+
+import { dynamic } from "./utils/Dynamic.sol";
 
 /**
  * @title StrategiesFusion
@@ -90,7 +100,7 @@ contract StrategiesFusionTest is Test {
             Salt.build(uint64(42)),
             StaticBalances.build(BALANCE_IN, BALANCE_OUT)
         );
-        bytes memory whitelist = WhitelistCoequal.build(0, args.whitelistResolvers);
+        bytes memory whitelist = Whitelist.build(0, args.whitelistResolvers);
         bytes memory gate = OnlyTakerTokenBalanceNonZero.build(address(kyc));
         bytes memory publicFees = FeeProtocol.build(true, args.feeReceivers, noProviders);
         bytes memory whitelistedFees = FeeProtocol.build(true, _receivers(0.0025e7, 0.01e7, 0.1e7), noProviders);
@@ -100,7 +110,7 @@ contract StrategiesFusionTest is Test {
 
         assertEq(program, bytes.concat(
             head,
-            WhitelistCoequal.build(whitelistedPC, args.whitelistResolvers),
+            Whitelist.build(whitelistedPC, args.whitelistResolvers),
             gate,
             publicFees,
             Jump.build(commonPC),
@@ -122,7 +132,7 @@ contract StrategiesFusionTest is Test {
         bytes memory program = this.fusionOrder(new bytes[](0), args);
 
         bytes memory head = StaticBalances.build(BALANCE_IN, BALANCE_OUT);
-        bytes memory whitelist = WhitelistCoequal.build(0, args.whitelistResolvers);
+        bytes memory whitelist = Whitelist.build(0, args.whitelistResolvers);
         bytes memory gate = OnlyTakerTokenBalanceNonZero.build(address(kyc));
         bytes memory publicFees = FeeProtocol.build(false, args.feeReceivers, noProviders);
         bytes memory whitelistedFees = FeeProtocol.build(false, _receivers(0.0025e7, 0.01e7, 0.1e7), noProviders);
@@ -132,7 +142,7 @@ contract StrategiesFusionTest is Test {
 
         assertEq(program, bytes.concat(
             head,
-            WhitelistCoequal.build(whitelistedPC, args.whitelistResolvers),
+            Whitelist.build(whitelistedPC, args.whitelistResolvers),
             gate,
             publicFees,
             Jump.build(commonPC),
@@ -152,14 +162,14 @@ contract StrategiesFusionTest is Test {
         args.whitelistResolvers = dynamic([resolver1, resolver2]);
 
         bytes memory head = StaticBalances.build(BALANCE_IN, BALANCE_OUT);
-        bytes memory whitelist = WhitelistCoequal.build(0, args.whitelistResolvers);
+        bytes memory whitelist = Whitelist.build(0, args.whitelistResolvers);
 
         // Nothing on either branch: whitelisted resolvers jump over the public jump, which jumps over nothing
         uint16 whitelistedPC = uint16(head.length + whitelist.length + Jump.sizeOf());
 
         assertEq(this.fusionOrder(new bytes[](0), args), bytes.concat(
             head,
-            WhitelistCoequal.build(whitelistedPC, args.whitelistResolvers),
+            Whitelist.build(whitelistedPC, args.whitelistResolvers),
             Jump.build(whitelistedPC),
             InvalidateTokenOut.build(),
             LimitSwap.build(true)

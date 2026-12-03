@@ -4,7 +4,7 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { MakerTraits } from "../libs/MakerTraits.sol";
+import { MakerTraits } from "../libs/traits/MakerTraits.sol";
 
 /// @title ISwapVM
 /// @notice Core interface for SwapVM - executes programmable token swap strategies

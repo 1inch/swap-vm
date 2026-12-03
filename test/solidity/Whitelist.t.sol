@@ -4,19 +4,24 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
-import { console } from "forge-std/console.sol";
-import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
-
 import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
 
+import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+
+import { console } from "forge-std/console.sol";
+import { Test } from "forge-std/Test.sol";
+
+import { Jump } from "../../contracts/instructions/common/Jumps.sol";
+import { Whitelist } from "../../contracts/instructions/common/Whitelist.sol";
+import { WhitelistSequential } from "../../contracts/instructions/common/WhitelistSequential.sol";
+import { LimitSwap } from "../../contracts/instructions/limit/LimitSwap.sol";
+import { StaticBalances } from "../../contracts/instructions/limit/StaticBalances.sol";
+
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+
 import { Time } from "../../contracts/libs/Time.sol";
-import { WhitelistCoequal, WhitelistSequential } from "../../contracts/instructions/Whitelist.sol";
-import { StaticBalances, DynamicBalances } from "../../contracts/instructions/Balances.sol";
-import { LimitSwap } from "../../contracts/instructions/LimitSwap.sol";
-import { Jump } from "../../contracts/instructions/Jumps.sol";
+
+import { DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
 
 /// @title Whitelist tests
 contract WhitelistTest is Test {
@@ -296,7 +301,7 @@ contract WhitelistTest is Test {
             for (uint256 i; i < length; ++i) allowedTakers[i] = ALLOWED_TAKERS[i];
 
             conditionLength = uint16(2 + 2 + length * 10);
-            condition = WhitelistCoequal.build(conditionLength + branchFLength, allowedTakers);
+            condition = Whitelist.build(conditionLength + branchFLength, allowedTakers);
             assertEq(conditionLength, condition.length);
         } else if (whitelistType == WhitelistType.Sequential) {
             address[] memory allowedTakers = new address[](length);

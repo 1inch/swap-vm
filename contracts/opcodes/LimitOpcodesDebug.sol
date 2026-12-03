@@ -4,11 +4,10 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Context } from "../libs/VM.sol";
-import { Opcode } from "../libs/OpcodeList.sol";
+import { PatchSwapRegisters, PrintFee, PrintFreeMemoryPointer, PrintGasLeft, PrintSwapQuery, PrintSwapRegisters, PrintVM } from "../instructions/common/Debug.sol";
 
+import { Context } from "../libs/vm/VM.sol";
 import { LimitOpcodes } from "./LimitOpcodes.sol";
-import { PrintSwapRegisters, PrintSwapQuery, PrintVM, PrintFreeMemoryPointer, PrintGasLeft, PrintFee, PatchSwapRegisters } from "../instructions/Debug.sol";
 
 contract LimitOpcodesDebug is LimitOpcodes {
     function _runOpcode(Context memory ctx, uint256 opcode, bytes calldata args) internal override {

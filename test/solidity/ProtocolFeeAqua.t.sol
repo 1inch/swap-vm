@@ -6,9 +6,9 @@ pragma solidity ^0.8.27;
 
 import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
 
-import { AquaSwapVMTest } from "./base/AquaSwapVMTest.sol";
-
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
+
+import { AquaSwapVMTest } from "./base/AquaSwapVMTest.sol";
 
 contract ProtocolFeeAquaTest is AquaSwapVMTest {
     uint256 constant BPS = 1e7;

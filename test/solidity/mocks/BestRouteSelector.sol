@@ -4,9 +4,11 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Context, SwapQuery, SwapRegisters, VM, ProtocolFee } from "../../../contracts/libs/VM.sol";
-import { FeeMetaLib, FeeReceiverLib } from "../../../contracts/libs/ProtocolFee.sol";
 import { CalldataPtrLib } from "@1inch/solidity-utils/contracts/libraries/CalldataPtr.sol";
+
+import { FeeMetaLib, FeeReceiverLib } from "../../../contracts/libs/ProtocolFee.sol";
+import { Context, ProtocolFee, SwapQuery, SwapRegisters, VM } from "../../../contracts/libs/vm/VM.sol";
+
 import { OpcodesDebug } from "../../../contracts/opcodes/OpcodesDebug.sol";
 
 /**

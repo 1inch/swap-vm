@@ -4,21 +4,18 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
-import {console} from "forge-std/Test.sol";
-
-import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 
-import { dynamic } from "./utils/Dynamic.sol";
+import { Test } from "forge-std/Test.sol";
+
+import { Decay, RemainingResistance, UnpackedResistance } from "../../contracts/instructions/amm/Decay.sol";
+import { DynamicBalances } from "../../contracts/instructions/amm/DynamicBalances.sol";
+import { XYCSwap } from "../../contracts/instructions/amm/XYCSwap.sol";
+import { Salt } from "../../contracts/instructions/common/Controls.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
-import { StaticBalances, DynamicBalances } from "../../contracts/instructions/Balances.sol";
-import { Decay, UnpackedResistance, RemainingResistance } from "../../contracts/instructions/Decay.sol";
-import { XYCSwap } from "../../contracts/instructions/XYCSwap.sol";
-import { Salt } from "../../contracts/instructions/Controls.sol";
 
+import { DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
 
 contract DecayTest is Test {
     SwapVMRouter public swapVM;
@@ -118,7 +115,6 @@ contract DecayTest is Test {
 
         return (order, signature);
     }
-
 
     function executeSwap(
         address trader,

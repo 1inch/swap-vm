@@ -6,8 +6,9 @@ pragma solidity ^0.8.27;
 
 import { Vm } from "forge-std/Vm.sol";
 
+import { RemainingResistance, UnpackedResistance } from "../../../contracts/instructions/amm/Decay.sol";
+
 import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
-import { UnpackedResistance, RemainingResistance } from "../../../contracts/instructions/Decay.sol";
 
 /// @dev Test ABI of a deployed router. Extra methods live here so tests do not import impls.
 interface SwapVMRouter is ISwapVM {

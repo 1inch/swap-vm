@@ -5,10 +5,12 @@ pragma solidity ^0.8.27;
 /// @custom:copyright © 2025 Degensoft Ltd
 
 import { ERC20 } from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+
 import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
 
-import { ITakerCallbacks } from "../../../contracts/interfaces/ITakerCallbacks.sol";
 import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
+import { ITakerCallbacks } from "../../../contracts/interfaces/ITakerCallbacks.sol";
+
 import { SwapVMRouter } from "../helpers/SwapVMTestSetup.sol";
 
 /// @dev Mock taker that can be configured to have broken callback behavior for testing

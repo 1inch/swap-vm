@@ -4,26 +4,25 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
-import { Vm } from "forge-std/Vm.sol";
 import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
 
 import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
 
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 
+import { Test } from "forge-std/Test.sol";
+
+import { XYCConcentrateSwap } from "../../../contracts/instructions/amm/XYCConcentrate.sol";
+import { XYCSwap } from "../../../contracts/instructions/amm/XYCSwap.sol";
+import { Salt } from "../../../contracts/instructions/common/Controls.sol";
+import { FeeFlatIn } from "../../../contracts/instructions/mixin/FeeFlatIn.sol";
+
 import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
 
-import { SwapVMRouter, TraitsHelper, DeployCode } from "../helpers/SwapVMTestSetup.sol";
-
-import { XYCConcentrateSwap } from "../../../contracts/instructions/XYCConcentrate.sol";
-import { XYCSwap } from "../../../contracts/instructions/XYCSwap.sol";
-import { Salt } from "../../../contracts/instructions/Controls.sol";
-import { FeeFlatIn } from "../../../contracts/instructions/FeeFlat.sol";
-import { FeeBuilders } from "../utils/FeeBuilders.sol";
-
+import { DeployCode, SwapVMRouter, TraitsHelper } from "../helpers/SwapVMTestSetup.sol";
 
 import { dynamic } from "../utils/Dynamic.sol";
+import { FeeBuilders } from "../utils/FeeBuilders.sol";
 
 import { TestConstants } from "./TestConstants.sol";
 

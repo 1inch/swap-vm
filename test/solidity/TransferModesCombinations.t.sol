@@ -4,19 +4,23 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
-import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
 
-import { dynamic } from "./utils/Dynamic.sol";
-import { MockTaker } from "./mocks/MockTaker.sol";
-import { DirectSwapVMHelper } from "./helpers/DirectSwapVMHelper.sol";
-import { AquaSwapVMHelper } from "./helpers/AquaSwapVMHelper.sol";
-import { DirectModeTaker } from "./helpers/DirectModeTaker.sol";
-import { Permit2TestLib } from "./helpers/Permit2TestLib.sol";
+import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+
+import { Test } from "forge-std/Test.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { AquaSwapVMRouter, SwapVMRouter, TraitsHelper, DeployCode } from "./helpers/SwapVMTestSetup.sol";
+
+import { AquaSwapVMHelper } from "./helpers/AquaSwapVMHelper.sol";
+import { DirectModeTaker } from "./helpers/DirectModeTaker.sol";
+import { DirectSwapVMHelper } from "./helpers/DirectSwapVMHelper.sol";
+import { Permit2TestLib } from "./helpers/Permit2TestLib.sol";
+import { AquaSwapVMRouter, DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+
+import { MockTaker } from "./mocks/MockTaker.sol";
+
+import { dynamic } from "./utils/Dynamic.sol";
 
 /// @title Tests for all 4 combinations of Aqua and direct transfers
 /// @notice Tests: Maker(Aqua/Direct) x Taker(AquaPush/Callback/Direct)

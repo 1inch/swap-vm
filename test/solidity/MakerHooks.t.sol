@@ -4,21 +4,21 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
-import { Vm } from "forge-std/Vm.sol";
-import { ERC20 } from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 
-import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
+import { Test } from "forge-std/Test.sol";
+import { Vm } from "forge-std/Vm.sol";
 
+import { Salt } from "../../contracts/instructions/common/Controls.sol";
+import { LimitSwap } from "../../contracts/instructions/limit/LimitSwap.sol";
+import { StaticBalances } from "../../contracts/instructions/limit/StaticBalances.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter, DeployCode } from "./helpers/SwapVMTestSetup.sol";
-import { MakerTraitsLib } from "../../contracts/libs/MakerTraits.sol";
-import { TakerTraitsLib } from "../../contracts/libs/TakerTraits.sol";
-import { StaticBalances, DynamicBalances } from "../../contracts/instructions/Balances.sol";
-import { LimitSwap } from "../../contracts/instructions/LimitSwap.sol";
-import { Salt } from "../../contracts/instructions/Controls.sol";
+
+import { MakerTraitsLib } from "../../contracts/libs/traits/MakerTraits.sol";
+import { TakerTraitsLib } from "../../contracts/libs/traits/TakerTraits.sol";
+
+import { DeployCode, SwapVMRouter } from "./helpers/SwapVMTestSetup.sol";
 
 import { MockMakerHooks } from "./mocks/MockMakerHooks.sol";
 import { RevertingMakerHooks } from "./mocks/RevertingMakerHooks.sol";
@@ -210,7 +210,6 @@ contract MakerHooksTest is Test {
             makerData,
             0x9876
         );
-
 
         cfg.hookData = takerHookData;
         bytes memory takerData = _buildTakerData(cfg, signature);

@@ -5,7 +5,8 @@ pragma solidity ^0.8.27;
 /// @custom:copyright © 2026 Degensoft Ltd
 
 import { Test } from "forge-std/Test.sol";
-import { Opcode } from "../../contracts/libs/OpcodeList.sol";
+
+import { Opcode } from "../../contracts/libs/vm/OpcodeList.sol";
 
 contract OpcodeEnumCheckTest is Test {
     function test_EnumValuesMatchHexLabels() public pure {

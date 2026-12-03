@@ -63,7 +63,7 @@ Every instruction is a library with `opcode`, `build(...)`, `parse(...)` and `ex
 | Family       | Instructions |
 |--------------|--------------|
 | Control      | `Stop`, `Revert`, `Salt`, `Jump`, `Extruction` (delegate registers to a maker-chosen contract) |
-| Guards       | `Deadline`, `JumpIfDirection`, `JumpIfTokenIn`, `JumpIfTokenOut`, `PrivateOrder`, `WhitelistCoequal`, `WhitelistSequential`, `OnlyTakerTokenBalanceNonZero`, `OnlyTakerTokenBalanceGte`, `OnlyTakerTokenSupplyShareGte`, `OnlyTxOriginTokenBalanceNonZero` |
+| Guards       | `Deadline`, `JumpIfDirection`, `JumpIfTokenIn`, `JumpIfTokenOut`, `PrivateOrder`, `Whitelist`, `WhitelistSequential`, `OnlyTakerTokenBalanceNonZero`, `OnlyTakerTokenBalanceGte`, `OnlyTakerTokenSupplyShareGte`, `OnlyTxOriginTokenBalanceNonZero` |
 | Invalidation | `InvalidateBit` (one-shot nonce), `InvalidateTokenIn` / `InvalidateTokenOut` (cap cumulative fills), `ValidateSeriesEpoch` (cancel a series by bumping its epoch) |
 | Balances     | `StaticBalances`, `DynamicBalances`, `DutchAuction`, `PiecewiseLinearSurcharge`, `Decay` (time-decaying virtual balances) |
 | Curves       | `LimitSwap`, `LimitSwapFullAmount`, `XYCSwap` (x·y=k), `XYCConcentrateSwap` (price range), `PeggedSwap` (pegged assets curve) |
@@ -131,7 +131,7 @@ bytes32 orderHash = router.hash(order); // EIP-712 digest, sign off-chain
 
 ### Native ETH sell order
 
-[`NativeOrderFactory`](contracts/extensions/nativeorder/NativeOrderFactory.sol) creates a deterministic
+[`NativeOrderFactory`](contracts/extensions/native-order/NativeOrderFactory.sol) creates a deterministic
 CREATE2 escrow for a signature order funded with ETH. The escrow wraps `msg.value` into WETH, approves
 that amount to the router, becomes the order maker and validates fills through ERC-1271.
 

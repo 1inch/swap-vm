@@ -4,11 +4,11 @@ pragma solidity 0.8.30;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Context } from "../libs/VM.sol";
 import { Simulator } from "@1inch/solidity-utils/contracts/mixins/Simulator.sol";
 
-import { SwapVM } from "../SwapVM.sol";
+import { Context } from "../libs/vm/VM.sol";
 import { Opcodes } from "../opcodes/Opcodes.sol";
+import { SwapVM } from "../SwapVM.sol";
 
 /// @title SwapVMRouter
 /// @notice Standard router with signature-based order execution and basic swap instructions

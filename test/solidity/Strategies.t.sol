@@ -4,21 +4,25 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
 import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
 
-import { dynamic } from "./utils/Dynamic.sol";
+import { Test } from "forge-std/Test.sol";
+
+import { Decay } from "../../contracts/instructions/amm/Decay.sol";
+import { XYCConcentrateSwap } from "../../contracts/instructions/amm/XYCConcentrate.sol";
+import { Deadline, Salt, Stop } from "../../contracts/instructions/common/Controls.sol";
+import { InvalidateTokenIn, InvalidateTokenOut } from "../../contracts/instructions/limit/InvalidateToken.sol";
+import { LimitSwap } from "../../contracts/instructions/limit/LimitSwap.sol";
+import { StaticBalances } from "../../contracts/instructions/limit/StaticBalances.sol";
+import { FeeFlatIn } from "../../contracts/instructions/mixin/FeeFlatIn.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+
 import { Strategies } from "../../contracts/strategies/Strategies.sol";
-import { StaticBalances } from "../../contracts/instructions/Balances.sol";
-import { LimitSwap } from "../../contracts/instructions/LimitSwap.sol";
-import { XYCConcentrateSwap } from "../../contracts/instructions/XYCConcentrate.sol";
-import { FeeFlatIn } from "../../contracts/instructions/FeeFlat.sol";
-import { Decay } from "../../contracts/instructions/Decay.sol";
-import { InvalidateTokenIn, InvalidateTokenOut } from "../../contracts/instructions/Invalidators.sol";
-import { Deadline, Salt, Stop } from "../../contracts/instructions/Controls.sol";
+
+import { DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+
+import { dynamic } from "./utils/Dynamic.sol";
 
 /**
  * @title Strategies
