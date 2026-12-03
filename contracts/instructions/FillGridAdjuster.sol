@@ -107,7 +107,7 @@ library FillGridAdjuster {
 
         if (adjustIn) {
             uint256 balance;
-            if (ctx.query.isExactIn) {
+            if (ctx.query.takerTraits.isExactIn()) {
                 if (ctx.swap.amountIn >= ctx.swap.balanceIn || ctx.swap.surcharge == 0) return;
 
                 uint256 balanceInR; uint256 balanceInL; uint256 amountInR; uint256 amountInL; uint256 amountIn;
@@ -170,7 +170,7 @@ library FillGridAdjuster {
             ctx.swap.balanceIn = balance;
         } else {
             uint256 balance;
-            if (ctx.query.isExactIn) {
+            if (ctx.query.takerTraits.isExactIn()) {
                 if (ctx.swap.amountIn >= ctx.swap.balanceIn || ctx.swap.surcharge == 0) return;
 
                 // balanceOutR = rational(balanceOutNum * BPS, balanceOutDenomR)

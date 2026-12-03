@@ -4,9 +4,15 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
+import { ISwapVM } from "../interfaces/ISwapVM.sol";
+import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
+
+import { IWETH } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
 import { Context } from "../libs/VM.sol";
 import { Opcode } from "../libs/OpcodeList.sol";
 
+import { SimpleSettle } from "../instructions/SimpleSettle.sol";
+import { AquaSettle } from "../instructions/AquaSettle.sol";
 import { Stop, Revert, Deadline, Salt } from "../instructions/Controls.sol";
 import { Jump, JumpIfDirection, JumpIfTokenIn, JumpIfTokenOut } from "../instructions/Jumps.sol";
 import { OnlyTakerTokenBalanceNonZero, OnlyTakerTokenBalanceGte, OnlyTakerTokenSupplyShareGte, OnlyTxOriginTokenBalanceNonZero } from "../instructions/TokenValidators.sol";
@@ -29,7 +35,7 @@ import { PrivateOrder, WhitelistCoequal, WhitelistSequential } from "../instruct
 import { PiecewiseLinearSurcharge } from "../instructions/PiecewiseLinearSurcharge.sol";
 import { OraclePriceAdjuster } from "../instructions/OraclePriceAdjuster.sol";
 
-contract Opcodes is
+abstract contract Opcodes is
     DynamicBalancesExternal,
     DecayExternal,
     InvalidateBitExternal,
@@ -38,6 +44,27 @@ contract Opcodes is
     ValidateSeriesEpochExternal
 {
     error UnknownOpcode(uint256 opcode);
+    error UnknownSettlement(uint256 opcode);
+
+    /// @notice Aqua, where Aqua makers keep their strategies' balances
+    IAqua public immutable AQUA;
+    /// @notice WETH, the settlements pay and unwrap native coin through it
+    IWETH public immutable WETH;
+
+    /// @param aqua Address of Aqua, AquaSettle settles through it
+    /// @param weth Address of WETH, the settlements pay and unwrap native coin through it
+    constructor(address aqua, address weth) {
+        AQUA = IAqua(aqua);
+        WETH = IWETH(weth);
+    }
+
+    /// @notice Settlement dispatcher, for the settlement the program starts with
+    function _runSettlement(Context memory ctx) internal {
+        (uint256 opcode, bytes calldata args) = ctx.settlement();
+             if (opcode == SimpleSettle.opcode.asU8()) SimpleSettle.exec(ctx, args, address(WETH));
+        else if (opcode == AquaSettle.opcode.asU8()) AquaSettle.exec(ctx, args, AQUA, address(WETH));
+        else revert UnknownSettlement(opcode);
+    }
 
     /// @notice Opcode direct dispatcher
     function _runOpcode(Context memory ctx, uint256 opcode, bytes calldata args) internal virtual {

@@ -13,6 +13,7 @@ import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
 import { SwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
 import { MakerTraitsLib } from "../../contracts/libs/MakerTraits.sol";
 import { TakerTraits, TakerTraitsLib } from "../../contracts/libs/TakerTraits.sol";
+import { SettleLib } from "../../contracts/libs/SettleLib.sol";
 import { StaticBalances, DynamicBalances } from "../../contracts/instructions/Balances.sol";
 import { LimitSwap, LimitSwapFullAmount } from "../../contracts/instructions/LimitSwap.sol";
 import { Salt } from "../../contracts/instructions/Controls.sol";
@@ -34,8 +35,8 @@ contract TakerTraitsWrapper {
     ) {
         bytes calldata tail;
         (traits, tail) = TakerTraitsLib.parse(packed);
-        preIn = traits.preTransferInCallbackData(tail);
-        preOut = traits.preTransferOutCallbackData(tail);
+        preIn = SettleLib.takerHookData(traits.instructionsArgs(tail), SettleLib.PRE_TRANSFER_IN_CALLBACK);
+        preOut = SettleLib.takerHookData(traits.instructionsArgs(tail), SettleLib.PRE_TRANSFER_OUT_CALLBACK);
     }
 
     function parseUsePermit2(bytes calldata packed) external pure returns (bool) {

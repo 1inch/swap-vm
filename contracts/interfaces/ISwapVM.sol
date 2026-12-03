@@ -12,8 +12,8 @@ import { MakerTraits } from "../libs/MakerTraits.sol";
 interface ISwapVM {
     /// @notice Order structure containing maker's swap strategy
     /// @param maker Address of the liquidity provider
-    /// @param traits Packed configuration flags and receiver address
-    /// @param data Encoded hooks data and program bytecode
+    /// @param traits Reserved, zero
+    /// @param data The tokens and the program, see MakerTraitsLib: [address tokenA][address tokenB][program]
     struct Order {
         address maker;
         MakerTraits traits;

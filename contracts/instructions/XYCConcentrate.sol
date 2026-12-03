@@ -73,7 +73,7 @@ library XYCConcentrateSwap {
             virtualOut += liquidity.mulDiv(ONE, sqrtPriceMax);
         }
 
-        if (ctx.query.isExactIn) {
+        if (ctx.query.takerTraits.isExactIn()) {
             // Floor division for tokenOut favors maker
             ctx.swap.amountOut = ctx.swap.amountIn * virtualOut / (virtualIn + ctx.swap.amountIn);
 

@@ -74,7 +74,7 @@ library PrintSwapQuery {
         console.log("    taker:    ", ctx.query.taker);
         console.log("    tokenIn:  ", ctx.query.tokenIn);
         console.log("    tokenOut: ", ctx.query.tokenOut);
-        console.log("    isExactIn:", ctx.query.isExactIn);
+        console.log("    isExactIn:", ctx.query.takerTraits.isExactIn());
         console.log("}");
     }
 }

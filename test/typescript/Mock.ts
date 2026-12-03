@@ -29,7 +29,7 @@ describe("SwapVM", function () {
         const tokenBAddress = await tokenB.getAddress();
 
         const router = await ethers.deployContract(
-            "LimitSwapVMRouter", [ethers.ZeroAddress, ethers.ZeroAddress, await owner.getAddress(), "SwapVM", "1.0.0"], owner
+            "LimitSwapVMRouter", [ethers.ZeroAddress, await owner.getAddress(), "SwapVM", "1.0.0"], owner
         );
         await router.waitForDeployment();
         const routerAddress = await router.getAddress();

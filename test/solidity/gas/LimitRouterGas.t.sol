@@ -13,6 +13,7 @@ import { MakerTraitsLib } from "../../../contracts/libs/MakerTraits.sol";
 import { TakerTraitsLib } from "../../../contracts/libs/TakerTraits.sol";
 import { StaticBalances } from "../../../contracts/instructions/Balances.sol";
 import { LimitSwap } from "../../../contracts/instructions/LimitSwap.sol";
+import { SimpleSettle } from "../../../contracts/instructions/SimpleSettle.sol";
 import { Salt, Deadline } from "../../../contracts/instructions/Controls.sol";
 import { InvalidateTokenIn, InvalidateBit } from "../../../contracts/instructions/Invalidators.sol";
 
@@ -295,7 +296,7 @@ contract LimitRouterGas is Test {
             preTransferOutData: "",
             postTransferOutTarget: address(0),
             postTransferOutData: "",
-            program: program
+            program: bytes.concat(SimpleSettle.build(), program)
         }));
 
         bytes32 orderHash = swapVM.hash(order);

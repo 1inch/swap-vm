@@ -14,6 +14,7 @@ import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
 import { FeeFlatIn, FeeFlatOut } from "../../contracts/instructions/FeeFlat.sol";
 import { Opcode } from "../../contracts/libs/OpcodeList.sol";
 import { Context, VM, SwapQuery, SwapRegisters } from "../../contracts/libs/VM.sol";
+import { TakerTraits, TakerTraitsLib } from "../../contracts/libs/TakerTraits.sol";
 
 /**
  * @title UniversalFeeTest
@@ -63,7 +64,7 @@ contract FeeIndifferencyToSwap is Test {
         ctx.swap.amountOut = exactIn ? 0 : amount;
 
         // Setup SwapQuery
-        ctx.query.isExactIn = exactIn;
+        ctx.query.takerTraits = TakerTraits.wrap(exactIn ? TakerTraitsLib.IS_EXACT_IN_BIT_FLAG : 0);
 
         // Dispatch fee opcodes directly, opcode 0 to the formula stashed in _formulaPtr
         ctx.vm.dispatch = _runFormula;
@@ -265,7 +266,7 @@ contract FeeIndifferencyToSwap is Test {
      * @notice Standard XYC formula: x * y = k
      */
     function xycFormula(Context memory ctx, bytes calldata) internal pure {
-        if (ctx.query.isExactIn) {
+        if (ctx.query.takerTraits.isExactIn()) {
             require(ctx.swap.amountOut == 0, "XYC: amountOut should be 0 for exactIn");
             ctx.swap.amountOut = (ctx.swap.amountIn * ctx.swap.balanceOut) /
                                 (ctx.swap.balanceIn + ctx.swap.amountIn);
@@ -285,7 +286,7 @@ contract FeeIndifferencyToSwap is Test {
     function linearFormula(Context memory ctx, bytes calldata) internal pure {
         uint256 price = ctx.swap.balanceOut * ONE / ctx.swap.balanceIn; // price in 1e18 precision
 
-        if (ctx.query.isExactIn) {
+        if (ctx.query.takerTraits.isExactIn()) {
             require(ctx.swap.amountOut == 0, "Linear: amountOut should be 0 for exactIn");
             ctx.swap.amountOut = ctx.swap.amountIn * price / ONE;
         } else {
@@ -302,7 +303,7 @@ contract FeeIndifferencyToSwap is Test {
         uint256 k2 = ctx.swap.balanceIn * ctx.swap.balanceIn +
                      ctx.swap.balanceOut * ctx.swap.balanceOut;
 
-        if (ctx.query.isExactIn) {
+        if (ctx.query.takerTraits.isExactIn()) {
             require(ctx.swap.amountOut == 0, "Circular: amountOut should be 0 for exactIn");
             uint256 newBalanceIn = ctx.swap.balanceIn + ctx.swap.amountIn;
             require(newBalanceIn * newBalanceIn < k2, "Circular: Would exceed invariant");
@@ -320,7 +321,7 @@ contract FeeIndifferencyToSwap is Test {
      */
     function constantSumFormula(Context memory ctx, bytes calldata) internal pure {
         // For constant sum, the exchange rate is always 1:1
-        if (ctx.query.isExactIn) {
+        if (ctx.query.takerTraits.isExactIn()) {
             require(ctx.swap.amountOut == 0, "ConstantSum: amountOut should be 0 for exactIn");
             ctx.swap.amountOut = ctx.swap.amountIn;
             require(ctx.swap.amountOut <= ctx.swap.balanceOut, "ConstantSum: Insufficient balanceOut");
@@ -338,7 +339,7 @@ contract FeeIndifferencyToSwap is Test {
         // k = 2 * balanceIn * balanceOut / (balanceIn + balanceOut)
         uint256 k = 2 * ctx.swap.balanceIn * ctx.swap.balanceOut / (ctx.swap.balanceIn + ctx.swap.balanceOut);
 
-        if (ctx.query.isExactIn) {
+        if (ctx.query.takerTraits.isExactIn()) {
             require(ctx.swap.amountOut == 0, "SmoothTransition: amountOut should be 0 for exactIn");
             uint256 newBalanceIn = ctx.swap.balanceIn + ctx.swap.amountIn;
 
@@ -364,7 +365,7 @@ contract FeeIndifferencyToSwap is Test {
         // k = 1/balanceIn + 1/balanceOut
         uint256 k = (ONE * ctx.swap.balanceOut + ONE * ctx.swap.balanceIn) * ONE / (ctx.swap.balanceIn * ctx.swap.balanceOut);
 
-        if (ctx.query.isExactIn) {
+        if (ctx.query.takerTraits.isExactIn()) {
             require(ctx.swap.amountOut == 0, "Inverse: amountOut should be 0 for exactIn");
             uint256 newBalanceIn = ctx.swap.balanceIn + ctx.swap.amountIn;
 
@@ -398,7 +399,7 @@ contract FeeIndifferencyToSwap is Test {
         // where balanceIn = balanceOut, which gives us k = 2
         require(ctx.swap.balanceIn == ctx.swap.balanceOut, "Hyperbolic: Only balanced pools supported");
 
-        if (ctx.query.isExactIn) {
+        if (ctx.query.takerTraits.isExactIn()) {
             require(ctx.swap.amountOut == 0, "Hyperbolic: amountOut should be 0 for exactIn");
 
             // For this simplified hyperbolic formula, we'll use a modified constant product approach

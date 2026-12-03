@@ -83,7 +83,7 @@ library PeggedSwap {
                 (width * ctx.swap.balanceOut).ceilDiv(anchorOut);
         }
 
-        if (ctx.query.isExactIn) {
+        if (ctx.query.takerTraits.isExactIn()) {
             uint256 contribution; // Contribution to curve value made by token in considering both balance and swap amount
             unchecked {
                 uint256 postBalanceIn = ctx.swap.balanceIn + ctx.swap.amountIn;

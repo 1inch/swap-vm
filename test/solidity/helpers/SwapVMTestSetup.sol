@@ -128,11 +128,11 @@ library DeployCode {
     }
 
     function LimitSwapVMRouter(address aqua, address weth, address owner, string memory name, string memory version) internal returns (_DeployedLimitSwapVMRouter) {
-        return _DeployedLimitSwapVMRouter(_deploy("contracts/routers/LimitSwapVMRouter.sol:LimitSwapVMRouter", aqua, weth, owner, name, version));
+        return _DeployedLimitSwapVMRouter(_create("contracts/routers/LimitSwapVMRouter.sol:LimitSwapVMRouter", abi.encode(weth, owner, name, version)));
     }
 
     function LimitSwapVMRouterDebug(address aqua, address weth, address owner, string memory name, string memory version) internal returns (_DeployedLimitSwapVMRouterDebug) {
-        return _DeployedLimitSwapVMRouterDebug(_deploy("contracts/routers/LimitSwapVMRouterDebug.sol:LimitSwapVMRouterDebug", aqua, weth, owner, name, version));
+        return _DeployedLimitSwapVMRouterDebug(_create("contracts/routers/LimitSwapVMRouterDebug.sol:LimitSwapVMRouterDebug", abi.encode(weth, owner, name, version)));
     }
 
     function BestRouteSelector(address aqua) internal returns (address) {

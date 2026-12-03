@@ -9,6 +9,8 @@ import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
 
 import { CalldataCut } from "@1inch/solidity-utils/contracts/libraries/CalldataCut.sol";
 
+import { SettleLib } from "./SettleLib.sol";
+
 type TakerTraits is uint256;
 using TakerTraitsLib for TakerTraits global;
 
@@ -48,13 +50,13 @@ library TakerTraitsLib {
     /// @param deadline Expiration timestamp (0 = no deadline)
     /// @param hasPreTransferInCallback Enable pre-transfer-in callback
     /// @param hasPreTransferOutCallback Enable pre-transfer-out callback
-    /// @param preTransferInHookData Data for maker's pre-transfer-in hook
-    /// @param postTransferInHookData Data for maker's post-transfer-in hook
-    /// @param preTransferOutHookData Data for maker's pre-transfer-out hook
-    /// @param postTransferOutHookData Data for maker's post-transfer-out hook
-    /// @param preTransferInCallbackData Data for taker's pre-transfer-in callback
-    /// @param preTransferOutCallbackData Data for taker's pre-transfer-out callback
-    /// @param instructionsArgs Dynamic arguments for VM instructions
+    /// @param preTransferInHookData Data for maker's pre-transfer-in hook, goes to the taker hooks section
+    /// @param postTransferInHookData Data for maker's post-transfer-in hook, goes to the taker hooks section
+    /// @param preTransferOutHookData Data for maker's pre-transfer-out hook, goes to the taker hooks section
+    /// @param postTransferOutHookData Data for maker's post-transfer-out hook, goes to the taker hooks section
+    /// @param preTransferInCallbackData Data for taker's pre-transfer-in callback, goes to the taker hooks section
+    /// @param preTransferOutCallbackData Data for taker's pre-transfer-out callback, goes to the taker hooks section
+    /// @param instructionsArgs Dynamic arguments for VM instructions, after the taker hooks section
     /// @param signature Order signature (for non-Aqua orders)
     struct Args {
         address taker;
@@ -86,12 +88,6 @@ library TakerTraitsLib {
         Threshold,
         To,
         Deadline,
-        PreTransferInHook,
-        PostTransferInHook,
-        PreTransferOutHook,
-        PostTransferOutHook,
-        PreTransferInCallback,
-        PreTransferOutCallback,
         InstructionsArgs,
         Signature
     }
@@ -112,7 +108,8 @@ library TakerTraitsLib {
     uint16 constant internal USE_PERMIT2_BIT_FLAG = 0x0200;
 
     /// @notice Build taker traits and data from arguments
-    /// @dev Packs traits, hooks, callbacks, and signature into single bytes
+    /// @dev Packs traits and signature into single bytes. The hook and callback data go to the taker hooks section at the
+    ///   front of the instructions arguments, which is left out when both are empty
     /// @param args Taker configuration arguments
     /// @return packed Complete taker traits and data ready for swap execution
     function build(Args memory args) internal pure returns (bytes memory packed) {
@@ -128,21 +125,22 @@ library TakerTraitsLib {
         uint256 index0 = args.threshold.length;
         uint256 index1 = index0 + (args.to != address(0) && args.to != args.taker ? 20 : 0);
         uint256 index2 = index1 + (args.deadline != 0 ? 5 : 0);
-        uint256 index3 = index2 + args.preTransferInHookData.length;
-        uint256 index4 = index3 + args.postTransferInHookData.length;
-        uint256 index5 = index4 + args.preTransferOutHookData.length;
-        uint256 index6 = index5 + args.postTransferOutHookData.length;
-        uint256 index7 = index6 + args.preTransferInCallbackData.length;
-        uint256 index8 = index7 + args.preTransferOutCallbackData.length;
-        uint256 index9 = index8 + args.instructionsArgs.length;
+
+        bytes memory takerHooks = SettleLib.buildTakerHooks([
+            args.preTransferInHookData,
+            args.postTransferInHookData,
+            args.preTransferOutHookData,
+            args.postTransferOutHookData,
+            args.preTransferInCallbackData,
+            args.preTransferOutCallbackData
+        ]);
+        bytes memory takerArgs = takerHooks.length > 1 || args.instructionsArgs.length > 0
+            ? bytes.concat(takerHooks, args.instructionsArgs)
+            : bytes("");
+
+        uint256 index3 = index2 + takerArgs.length;
 
         bytes memory slicesIndexes = abi.encodePacked(
-            index9.toUint16(),
-            index8.toUint16(),
-            index7.toUint16(),
-            index6.toUint16(),
-            index5.toUint16(),
-            index4.toUint16(),
             index3.toUint16(),
             index2.toUint16(),
             index1.toUint16(),
@@ -167,31 +165,38 @@ library TakerTraitsLib {
             args.threshold,
             (args.to != address(0) && args.to != args.taker ? abi.encodePacked(args.to) : bytes("")),
             (args.deadline != 0 ? abi.encodePacked(args.deadline) : bytes("")),
-            args.preTransferInHookData,
-            args.postTransferInHookData,
-            args.preTransferOutHookData,
-            args.postTransferOutHookData,
-            args.preTransferInCallbackData,
-            args.preTransferOutCallbackData,
-            args.instructionsArgs,
+            takerArgs,
             args.signature
         );
     }
 
     /// @notice Parse taker traits from calldata
-    /// @dev Extracts traits header (22 bytes) and returns remaining data
+    /// @dev Extracts traits header (10 bytes) and returns remaining data. Above the header the traits keep where the
+    ///   taker data lies in calldata, `offset << 176 | length << 208`, see `takerData`
     /// @param data Packed taker traits and data
     /// @return traits Parsed TakerTraits configuration
     /// @return tail Remaining calldata after traits header
     function parse(bytes calldata data) internal pure returns (TakerTraits traits, bytes calldata tail) {
-        traits = TakerTraits.wrap(uint176(bytes22(data.trim(22, TakerTraitsMissingTraits.selector))));
-        tail = data.slice(22);
+        uint256 header = uint80(bytes10(data.trim(10, TakerTraitsMissingTraits.selector)));
+        tail = data.slice(10);
+        assembly ("memory-safe") {
+            header := or(header, or(shl(176, tail.offset), shl(208, tail.length)))
+        }
+        traits = TakerTraits.wrap(header);
     }
 
-    function validate(TakerTraits traits, bytes calldata takerData, uint256 takerAmount, uint256 amountIn, uint256 amountOut) internal view {
+    /// @notice The taker data the traits were parsed with, empty for traits built in memory
+    function takerData(TakerTraits traits) internal pure returns (bytes calldata data) {
+        assembly ("memory-safe") {
+            data.offset := and(shr(176, traits), 0xffffffff)
+            data.length := shr(208, traits)
+        }
+    }
+
+    function validate(TakerTraits traits, bytes calldata data, uint256 takerAmount, uint256 amountIn, uint256 amountOut) internal view {
         require(amountOut > 0, TakerTraitsAmountOutMustBeGreaterThanZero(amountOut));
 
-        uint40 takerDeadline = traits.deadline(takerData);
+        uint40 takerDeadline = traits.deadline(data);
         require(takerDeadline == 0 || block.timestamp <= takerDeadline, TakerTraitsDeadlineExpired());
 
         if (traits.isExactIn()) {
@@ -201,7 +206,7 @@ library TakerTraitsLib {
                 require(takerAmount == amountIn, TakerTraitsTakerAmountInMismatch(takerAmount, amountIn));
             }
 
-            (bool hasThreshold, uint256 thresholdAmount) = traits.threshold(takerData);
+            (bool hasThreshold, uint256 thresholdAmount) = traits.threshold(data);
             if (hasThreshold) {
                 if (traits.isStrictThresholdAmount()) {
                     require(amountOut == thresholdAmount, TakerTraitsNonExactThresholdAmountOut(amountOut, thresholdAmount));
@@ -219,7 +224,7 @@ library TakerTraitsLib {
                 require(takerAmount == amountOut, TakerTraitsTakerAmountOutMismatch(takerAmount, amountOut));
             }
 
-            (bool hasThreshold, uint256 thresholdAmount) = traits.threshold(takerData);
+            (bool hasThreshold, uint256 thresholdAmount) = traits.threshold(data);
             if (hasThreshold) {
                 if (traits.isStrictThresholdAmount()) {
                     require(amountIn == thresholdAmount, TakerTraitsNonExactThresholdAmountIn(amountIn, thresholdAmount));
@@ -288,32 +293,18 @@ library TakerTraitsLib {
         return deadlineData.length == 5 ? uint40(bytes5(deadlineData)) : 0;
     }
 
-    function preTransferInHookData(TakerTraits traits, bytes calldata data) internal pure returns (bytes calldata hookData) {
-        return _getDataSlice(traits, data, TakerDataSlices.PreTransferInHook);
-    }
-
-    function postTransferInHookData(TakerTraits traits, bytes calldata data) internal pure returns (bytes calldata hookData) {
-        return _getDataSlice(traits, data, TakerDataSlices.PostTransferInHook);
-    }
-
-    function preTransferOutHookData(TakerTraits traits, bytes calldata data) internal pure returns (bytes calldata hookData) {
-        return _getDataSlice(traits, data, TakerDataSlices.PreTransferOutHook);
-    }
-
-    function postTransferOutHookData(TakerTraits traits, bytes calldata data) internal pure returns (bytes calldata hookData) {
-        return _getDataSlice(traits, data, TakerDataSlices.PostTransferOutHook);
-    }
-
-    function preTransferInCallbackData(TakerTraits traits, bytes calldata data) internal pure returns (bytes calldata hookData) {
-        return _getDataSlice(traits, data, TakerDataSlices.PreTransferInCallback);
-    }
-
-    function preTransferOutCallbackData(TakerTraits traits, bytes calldata data) internal pure returns (bytes calldata hookData) {
-        return _getDataSlice(traits, data, TakerDataSlices.PreTransferOutCallback);
-    }
-
     function instructionsArgs(TakerTraits traits, bytes calldata data) internal pure returns (bytes calldata) {
         return _getDataSlice(traits, data, TakerDataSlices.InstructionsArgs);
+    }
+
+    /// @notice The instructions arguments of the taker data the traits were parsed with, unchecked: for traits whose
+    ///   instructions arguments `instructionsArgs` has already checked
+    function instructionsArgsUnchecked(TakerTraits traits) internal pure returns (bytes calldata data) {
+        assembly ("memory-safe") {
+            let start := and(shr(48, traits), 0xffff)
+            data.offset := add(and(shr(176, traits), 0xffffffff), start)
+            data.length := sub(and(shr(64, traits), 0xffff), start)
+        }
     }
 
     function signature(TakerTraits traits, bytes calldata data) internal pure returns (bytes calldata) {

@@ -4,9 +4,13 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
+import { ISwapVM } from "../interfaces/ISwapVM.sol";
+import { IWETH } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
 import { Context } from "../libs/VM.sol";
 import { Opcode } from "../libs/OpcodeList.sol";
+import { TakerTraits } from "../libs/TakerTraits.sol";
 
+import { SimpleSettle } from "../instructions/SimpleSettle.sol";
 import { Deadline, Salt } from "../instructions/Controls.sol";
 import { Jump, JumpIfDirection } from "../instructions/Jumps.sol";
 import { OnlyTakerTokenBalanceNonZero, OnlyTakerTokenBalanceGte, OnlyTakerTokenSupplyShareGte, OnlyTxOriginTokenBalanceNonZero } from "../instructions/TokenValidators.sol";
@@ -23,13 +27,29 @@ import { PrivateOrder, WhitelistCoequal } from "../instructions/Whitelist.sol";
 import { PiecewiseLinearSurcharge } from "../instructions/PiecewiseLinearSurcharge.sol";
 import { OraclePriceAdjuster } from "../instructions/OraclePriceAdjuster.sol";
 
-contract LimitOpcodes is
+abstract contract LimitOpcodes is
     InvalidateBitExternal,
     InvalidateTokenInExternal,
     InvalidateTokenOutExternal,
     ValidateSeriesEpochExternal
 {
     error UnknownOpcode(uint256 opcode);
+    error UnknownSettlement(uint256 opcode);
+
+    /// @notice WETH, SimpleSettle pays and unwraps native coin through it
+    IWETH public immutable WETH;
+
+    /// @param weth Address of WETH, SimpleSettle pays and unwraps native coin through it
+    constructor(address weth) {
+        WETH = IWETH(weth);
+    }
+
+    /// @notice Settlement dispatcher, for the settlement the program starts with
+    function _runSettlement(Context memory ctx) internal {
+        (uint256 opcode, bytes calldata args) = ctx.settlement();
+             if (opcode == SimpleSettle.opcode.asU8()) SimpleSettle.exec(ctx, args, address(WETH));
+        else revert UnknownSettlement(opcode);
+    }
 
     /// @notice Opcode direct dispatcher
     function _runOpcode(Context memory ctx, uint256 opcode, bytes calldata args) internal virtual {

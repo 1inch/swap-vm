@@ -15,6 +15,7 @@ import { MakerTraitsLib } from "../../../contracts/libs/MakerTraits.sol";
 import { TakerTraitsLib } from "../../../contracts/libs/TakerTraits.sol";
 import { XYCConcentrateSwap } from "../../../contracts/instructions/XYCConcentrate.sol";
 import { XYCSwap } from "../../../contracts/instructions/XYCSwap.sol";
+import { AquaSettle } from "../../../contracts/instructions/AquaSettle.sol";
 import { PeggedSwap } from "../../../contracts/instructions/PeggedSwap.sol";
 import { Decay } from "../../../contracts/instructions/Decay.sol";
 import { FeeFlatIn } from "../../../contracts/instructions/FeeFlat.sol";
@@ -344,7 +345,7 @@ contract AquaRouterGas is Test {
             preTransferOutData: "",
             postTransferOutTarget: address(0),
             postTransferOutData: "",
-            program: program
+            program: bytes.concat(AquaSettle.build(), program)
         }));
 
         bytes32 orderHash = swapVM.hash(order);

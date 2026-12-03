@@ -4,8 +4,12 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
+import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
+
+import { IWETH } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
 import { Context } from "../libs/VM.sol";
 import { Opcode } from "../libs/OpcodeList.sol";
+import { AquaSettle } from "../instructions/AquaSettle.sol";
 
 import { Deadline, Salt } from "../instructions/Controls.sol";
 import { Jump, JumpIfDirection } from "../instructions/Jumps.sol";
@@ -20,8 +24,28 @@ import { FeeProtocol } from "../instructions/FeeProtocol.sol";
 import { Extruction } from "../instructions/Extruction.sol";
 import { PeggedSwap } from "../instructions/PeggedSwap.sol";
 
-contract AquaOpcodes is DynamicBalancesExternal, DecayExternal {
+abstract contract AquaOpcodes is DynamicBalancesExternal, DecayExternal {
     error UnknownOpcode(uint256 opcode);
+    error UnknownSettlement(uint256 opcode);
+
+    /// @notice Aqua, where Aqua makers keep their strategies' balances
+    IAqua public immutable AQUA;
+    /// @notice WETH, AquaSettle pays and unwraps native coin through it
+    IWETH public immutable WETH;
+
+    /// @param aqua Address of Aqua, AquaSettle settles through it
+    /// @param weth Address of WETH, AquaSettle pays and unwraps native coin through it
+    constructor(address aqua, address weth) {
+        AQUA = IAqua(aqua);
+        WETH = IWETH(weth);
+    }
+
+    /// @notice Settlement dispatcher, for the settlement the program starts with
+    function _runSettlement(Context memory ctx) internal {
+        (uint256 opcode, bytes calldata args) = ctx.settlement();
+        if (opcode == AquaSettle.opcode.asU8()) AquaSettle.exec(ctx, args, AQUA, address(WETH));
+        else revert UnknownSettlement(opcode);
+    }
 
     /// @notice Opcode direct dispatcher
     function _runOpcode(Context memory ctx, uint256 opcode, bytes calldata args) internal virtual {

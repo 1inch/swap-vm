@@ -133,7 +133,7 @@ library FeeProtocol {
                     ctx.query.taker,
                     ctx.query.tokenIn,
                     ctx.query.tokenOut,
-                    ctx.query.isExactIn
+                    ctx.query.takerTraits.isExactIn()
                 );
 
                 if (!takeFlatFee) feeBps = 0;
@@ -165,7 +165,7 @@ library FeeProtocol {
         // Reduce amounts for totalFeeBps once here, split totalFeeAmount across receivers at transfer phase
         uint256 totalFeeAmount;
         if (isTokenIn) {
-            if (ctx.query.isExactIn) {
+            if (ctx.query.takerTraits.isExactIn()) {
                 totalFeeAmount = ctx.swap.amountIn * totalFeeBps / (BPS + totalFeeBps);
                 unchecked { ctx.swap.amountIn -= totalFeeAmount; }
 
@@ -180,7 +180,7 @@ library FeeProtocol {
             }
             ctx.swap.amountIn += totalFeeAmount;
         } else {
-            if (!ctx.query.isExactIn) ctx.swap.amountOut += ctx.swap.amountOut * totalFeeBps / BPS;
+            if (!ctx.query.takerTraits.isExactIn()) ctx.swap.amountOut += ctx.swap.amountOut * totalFeeBps / BPS;
             ctx.runLoop();
             totalFeeAmount = ctx.swap.amountOut * totalFeeBps / (BPS + totalFeeBps);
             unchecked { ctx.swap.amountOut -= totalFeeAmount; }

@@ -10,6 +10,7 @@ import { CalldataCut } from "@1inch/solidity-utils/contracts/libraries/CalldataC
 import { CalldataPtr, CalldataPtrLib } from "@1inch/solidity-utils/contracts/libraries/CalldataPtr.sol";
 
 import { FeeMeta, FeeReceiver } from "./ProtocolFee.sol";
+import { TakerTraits } from "./TakerTraits.sol";
 
 /// @dev Represents the state of the VM
 /// @param isStaticContext Whether the quote is in a static context (e.g., for quoting)
@@ -32,14 +33,15 @@ struct VM {
 /// @param taker The address of the taker (the one who performs the swap)
 /// @param tokenIn The address of the input token
 /// @param tokenOut The address of the output token
-/// @param isExactIn Flag if taker-specified amount is of input or output token
+/// @param takerTraits Taker traits of the swap: whether the taker-specified amount is the input or the output, the
+///   taker data layout and the settlement flags
 struct SwapQuery {
     bytes32 orderHash;
     address maker;
     address taker;
     address tokenIn;
     address tokenOut;
-    bool isExactIn;
+    TakerTraits takerTraits;
 }
 
 /// @dev Registers used to compute missing amount: `isExactIn() ? amountOut : amountIn`
@@ -101,6 +103,13 @@ library ContextLib {
         return ctx.vm.takerArgsPtr.toBytes();
     }
 
+    /// @notice Get the taker data of the swap: signature, hook and callback data, recipient
+    /// @param ctx Execution context
+    /// @return Taker data as calldata slice
+    function takerData(Context memory ctx) internal pure returns (bytes calldata) {
+        return ctx.query.takerTraits.takerData();
+    }
+
     /// @notice Set the program counter to a specific position
     /// @param ctx Execution context
     /// @param pc New program counter value
@@ -157,5 +166,24 @@ library ContextLib {
         }
 
         return (ctx.swap.amountIn, ctx.swap.amountOut);
+    }
+
+    /// @notice Read the settlement the program starts with and move the program counter past it
+    /// @param ctx Execution context
+    /// @return opcode Settlement opcode
+    /// @return args Settlement arguments
+    function settlement(Context memory ctx) internal pure returns (uint256 opcode, bytes calldata args) {
+        bytes calldata programBytes = ctx.program();
+        uint256 pcs;
+        assembly ("memory-safe") {
+            let word := calldataload(programBytes.offset)
+            opcode := shr(248, word)
+            let argsLength := and(shr(240, word), 0xff)
+            args.offset := add(programBytes.offset, 2)
+            args.length := argsLength
+            pcs := add(2, argsLength)
+        }
+        if (pcs > programBytes.length) revert RunLoopExceedProgramLength(pcs, programBytes.length);
+        ctx.vm.nextPC = pcs;
     }
 }

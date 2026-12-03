@@ -5,25 +5,75 @@ pragma solidity 0.8.30;
 /// @custom:copyright © 2025 Degensoft Ltd
 
 import { Simulator } from "@1inch/solidity-utils/contracts/mixins/Simulator.sol";
+import { EIP712 } from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
+import { Rescuable } from "@1inch/solidity-utils/contracts/mixins/Rescuable.sol";
+import { PermitAndCall } from "@1inch/solidity-utils/contracts/mixins/PermitAndCall.sol";
+import { OnlyWethReceiver } from "@1inch/solidity-utils/contracts/mixins/OnlyWethReceiver.sol";
 
+import { ISwapVM } from "../interfaces/ISwapVM.sol";
 import { Context } from "../libs/VM.sol";
+import { TakerTraits } from "../libs/TakerTraits.sol";
+import { SettleLib } from "../libs/SettleLib.sol";
 import { SwapVM } from "../SwapVM.sol";
+import { OrderRegistrator } from "../extensions/OrderRegistrator.sol";
 import { LimitOpcodes } from "../opcodes/LimitOpcodes.sol";
 
 /// @title LimitSwapVMRouter
 /// @notice Router with single-direction swap instructions
 /// @dev Extends SwapVMRouter with LimitOpcodes for time-dependent swap strategies
-contract LimitSwapVMRouter is Simulator, SwapVM, LimitOpcodes {
-    /// @notice Deploy router with Aqua and WETH addresses
-    /// @param aqua Address of Aqua protocol for balance management
+contract LimitSwapVMRouter is
+    Simulator,
+    EIP712,
+    Rescuable,
+    PermitAndCall,
+    OnlyWethReceiver,
+    OrderRegistrator,
+    SwapVM,
+    LimitOpcodes
+{
+    /// @notice EIP-712 typehash for Order struct
+    bytes32 public constant ORDER_TYPEHASH = keccak256(
+        "Order("
+            "address maker,"
+            "uint256 traits,"
+            "bytes data"
+        ")"
+    );
+
+    /// @notice Deploy router with the WETH address
     /// @param weth Address of WETH token for unwrapping support
     /// @param owner Address of the owner of the router. Only owner can rescue funds.
     /// @param name EIP-712 domain name
     /// @param version EIP-712 domain version
-    constructor(address aqua, address weth, address owner, string memory name, string memory version) SwapVM(aqua, weth, owner, name, version) { }
+    constructor(address weth, address owner, string memory name, string memory version) EIP712(name, version) OnlyWethReceiver(weth) LimitOpcodes(weth) Rescuable(owner) { }
+
+    /// @notice Pause swap execution
+    function pause() external onlyOwner {
+        _pause();
+    }
+
+    /// @notice Resume swap execution
+    function unpause() external onlyOwner {
+        _unpause();
+    }
 
     /// @dev Dispatches an opcode to its handler for VM execution
     function _dispatch(Context memory ctx, uint256 opcode, bytes calldata args) internal override {
         _runOpcode(ctx, opcode, args);
+    }
+
+    /// @notice Hash of an order, makers sign it: EIP-712 under the router's domain
+    function hash(ISwapVM.Order calldata order) public view override(SwapVM, OrderRegistrator) returns (bytes32) {
+        return _hashTypedDataV4(keccak256(abi.encode(ORDER_TYPEHASH, order.maker, order.traits, keccak256(order.data))));
+    }
+
+    /// @dev Dispatches the settlement the program starts with to its handler
+    function _settle(Context memory ctx) internal override {
+        _runSettlement(ctx);
+    }
+
+    /// @dev The maker signs its orders
+    function _authorizeOrder(ISwapVM.Order calldata order, bytes32 orderHash, bytes calldata signature) internal view override {
+        SettleLib.checkSignature(order.maker, orderHash, signature);
     }
 }

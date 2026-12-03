@@ -52,7 +52,7 @@ library LimitSwap {
         bool swapDirection = ctx.query.tokenIn < ctx.query.tokenOut;
         require(direction == swapDirection, LimitSwapDirectionMismatch());
 
-        if (ctx.query.isExactIn) {
+        if (ctx.query.takerTraits.isExactIn()) {
             // Partial fill support
             if (ctx.swap.amountIn >= ctx.swap.balanceIn) {
                 ctx.swap.amountIn = ctx.swap.balanceIn;
@@ -113,7 +113,7 @@ library LimitSwapFullAmount {
         bool swapDirection = ctx.query.tokenIn < ctx.query.tokenOut;
         require(direction == swapDirection, LimitSwapDirectionMismatch());
 
-        if (ctx.query.isExactIn) {
+        if (ctx.query.takerTraits.isExactIn()) {
             require(ctx.swap.amountIn >= ctx.swap.balanceIn, LimitSwapAmountShouldCoverBalance(ctx.swap.amountIn, ctx.swap.balanceIn));
         } else {
             require(ctx.swap.amountOut >= ctx.swap.balanceOut, LimitSwapAmountShouldCoverBalance(ctx.swap.amountOut, ctx.swap.balanceOut));

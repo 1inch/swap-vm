@@ -4,9 +4,6 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { SafeERC20, IERC20 } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
-import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
-
 import { ProtocolFee } from "./VM.sol";
 
 import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
@@ -86,150 +83,36 @@ library FeeMetaLib {
     function init() internal pure returns (FeeMeta meta) { }
 }
 
-/// @notice Send fees during the transfers phase
+/// @notice The protocol fees the settlements pay during the transfers phase
 /// @dev Split of totalFeeAmount by receivers may cause dust left, the dust goes to the maker
 ///   This might cause super-additive behavior at extremely low-liquidity AMM positions processing fees in token out
 ///   Surplus amount is decreased by the dust favoring maker
 library ProtocolFeeLib {
-    using SafeERC20 for IERC20;
-
-    function resolveInSafeTransfer(
-        ProtocolFee memory data,
-        address tokenIn,
-        uint256 amountIn
-    ) internal returns (uint256 totalFee) {
-        uint8 count = FeeMetaLib.decodeCount(data.meta);
-        bool isTokenIn = FeeMetaLib.decodeIsTokenIn(data.meta);
-        if (!isTokenIn || count == 0) return 0;
-
-        uint24 totalFeeBps = FeeMetaLib.decodeTotalFeeBps(data.meta);
-        uint256 totalFeeAmountMax = FeeMetaLib.decodeTotalFeeAmount(data.meta);
-
-        uint256 surplusIn;
-        uint256 estimatedIn = data.surplusEstimation;
-        uint256 realIn = amountIn - totalFeeAmountMax;
-        unchecked { if (realIn > estimatedIn) surplusIn = realIn - estimatedIn; }
-
-        while (count > 0) {
-            address receiver; uint256 fee;
-            unchecked { (receiver, fee) = FeeReceiverLib.resolve(data.receivers[--count], totalFeeAmountMax, totalFeeBps, surplusIn); }
-            totalFee += fee;
-
-            if (fee > 0) IERC20(tokenIn).safeTransfer(receiver, fee);
-        }
+    /// @notice How many receivers take the tokenIn fees, zero when the fees are in tokenOut or there are none
+    function countIn(ProtocolFee memory data) internal pure returns (uint256) {
+        return FeeMetaLib.decodeIsTokenIn(data.meta) ? FeeMetaLib.decodeCount(data.meta) : 0;
     }
 
-    function resolveInAquaPullMaker(
-        ProtocolFee memory data,
-        address tokenIn,
-        uint256 amountIn,
-        IAqua aqua,
-        address maker,
-        bytes32 orderHash
-    ) internal returns (uint256 totalFee) {
-        uint8 count = FeeMetaLib.decodeCount(data.meta);
-        bool isTokenIn = FeeMetaLib.decodeIsTokenIn(data.meta);
-        if (!isTokenIn || count == 0) return 0;
-
-        uint24 totalFeeBps = FeeMetaLib.decodeTotalFeeBps(data.meta);
-        uint256 totalFeeAmountMax = FeeMetaLib.decodeTotalFeeAmount(data.meta);
-
-        uint256 surplusIn;
-        uint256 estimatedIn = data.surplusEstimation;
-        uint256 realIn = amountIn - totalFeeAmountMax;
-        unchecked { if (realIn > estimatedIn) surplusIn = realIn - estimatedIn; }
-
-        while (count > 0) {
-            address receiver; uint256 fee;
-            unchecked { (receiver, fee) = FeeReceiverLib.resolve(data.receivers[--count], totalFeeAmountMax, totalFeeBps, surplusIn); }
-            totalFee += fee;
-
-            if (fee > 0) aqua.pull(maker, orderHash, tokenIn, fee, receiver);
-        }
+    /// @notice How many receivers take the tokenOut fees, zero when the fees are in tokenIn or there are none
+    function countOut(ProtocolFee memory data) internal pure returns (uint256) {
+        return FeeMetaLib.decodeIsTokenOut(data.meta) ? FeeMetaLib.decodeCount(data.meta) : 0;
     }
 
-    function resolveInSafeTransferFromTaker(
-        ProtocolFee memory data,
-        address tokenIn,
-        uint256 amountIn,
-        address taker,
-        bool usePermit2
-    ) internal returns (uint256 totalFee) {
-        uint8 count = FeeMetaLib.decodeCount(data.meta);
-        bool isTokenIn = FeeMetaLib.decodeIsTokenIn(data.meta);
-        if (!isTokenIn || count == 0) return 0;
-
-        uint24 totalFeeBps = FeeMetaLib.decodeTotalFeeBps(data.meta);
+    /// @notice The `i`-th receiver's fee in tokenIn, taken out of `amountIn`
+    function resolveIn(ProtocolFee memory data, uint256 i, uint256 amountIn) internal pure returns (address receiver, uint256 fee) {
         uint256 totalFeeAmountMax = FeeMetaLib.decodeTotalFeeAmount(data.meta);
-
         uint256 surplusIn;
-        uint256 estimatedIn = data.surplusEstimation;
         uint256 realIn = amountIn - totalFeeAmountMax;
-        unchecked { if (realIn > estimatedIn) surplusIn = realIn - estimatedIn; }
-
-        while (count > 0) {
-            address receiver; uint256 fee;
-            unchecked { (receiver, fee) = FeeReceiverLib.resolve(data.receivers[--count], totalFeeAmountMax, totalFeeBps, surplusIn); }
-            totalFee += fee;
-
-            if (fee > 0) IERC20(tokenIn).safeTransferFromUniversal(taker, receiver, fee, usePermit2);
-        }
+        unchecked { if (realIn > data.surplusEstimation) surplusIn = realIn - data.surplusEstimation; }
+        return FeeReceiverLib.resolve(data.receivers[i], totalFeeAmountMax, FeeMetaLib.decodeTotalFeeBps(data.meta), surplusIn);
     }
 
-    function resolveOutAquaPullMaker(
-        ProtocolFee memory data,
-        address tokenOut,
-        uint256 amountOut,
-        IAqua aqua,
-        address maker,
-        bytes32 orderHash
-    ) internal returns (uint256 totalFee) {
-        uint8 count = FeeMetaLib.decodeCount(data.meta);
-        bool isTokenOut = FeeMetaLib.decodeIsTokenOut(data.meta);
-        if (!isTokenOut || count == 0) return 0;
-
-        uint24 totalFeeBps = FeeMetaLib.decodeTotalFeeBps(data.meta);
+    /// @notice The `i`-th receiver's fee in tokenOut, paid on top of `amountOut`
+    function resolveOut(ProtocolFee memory data, uint256 i, uint256 amountOut) internal pure returns (address receiver, uint256 fee) {
         uint256 totalFeeAmountMax = FeeMetaLib.decodeTotalFeeAmount(data.meta);
-
         uint256 surplusOut;
-        uint256 estimatedOut = data.surplusEstimation;
         uint256 realOut = amountOut + totalFeeAmountMax;
-        unchecked { if (estimatedOut > realOut) surplusOut = estimatedOut - realOut; }
-
-        while (count > 0) {
-            address receiver; uint256 fee;
-            unchecked { (receiver, fee) = FeeReceiverLib.resolve(data.receivers[--count], totalFeeAmountMax, totalFeeBps, surplusOut); }
-            totalFee += fee;
-
-            if (fee > 0) aqua.pull(maker, orderHash, tokenOut, fee, receiver);
-        }
-    }
-
-    function resolveOutSafeTransferFromMaker(
-        ProtocolFee memory data,
-        address tokenOut,
-        uint256 amountOut,
-        address maker,
-        bool usePermit2
-    ) internal returns (uint256 totalFee) {
-        uint8 count = FeeMetaLib.decodeCount(data.meta);
-        bool isTokenOut = FeeMetaLib.decodeIsTokenOut(data.meta);
-        if (!isTokenOut || count == 0) return 0;
-
-        uint24 totalFeeBps = FeeMetaLib.decodeTotalFeeBps(data.meta);
-        uint256 totalFeeAmountMax = FeeMetaLib.decodeTotalFeeAmount(data.meta);
-
-        uint256 surplusOut;
-        uint256 estimatedOut = data.surplusEstimation;
-        uint256 realOut = amountOut + totalFeeAmountMax;
-        unchecked { if (estimatedOut > realOut) surplusOut = estimatedOut - realOut; }
-
-        while (count > 0) {
-            address receiver; uint256 fee;
-            unchecked { (receiver, fee) = FeeReceiverLib.resolve(data.receivers[--count], totalFeeAmountMax, totalFeeBps, surplusOut); }
-            totalFee += fee;
-
-            if (fee > 0) IERC20(tokenOut).safeTransferFromUniversal(maker, receiver, fee, usePermit2);
-        }
+        unchecked { if (data.surplusEstimation > realOut) surplusOut = data.surplusEstimation - realOut; }
+        return FeeReceiverLib.resolve(data.receivers[i], totalFeeAmountMax, FeeMetaLib.decodeTotalFeeBps(data.meta), surplusOut);
     }
 }
