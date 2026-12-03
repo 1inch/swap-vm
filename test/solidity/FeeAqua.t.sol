@@ -5,11 +5,14 @@ pragma solidity ^0.8.27;
 /// @custom:copyright © 2025 Degensoft Ltd
 
 import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
-import { AquaSwapVMTest } from "./base/AquaSwapVMTest.sol";
+
+import { FeeFlatIn } from "../../contracts/instructions/mixin/FeeFlatIn.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { FeeFlatIn } from "../../contracts/instructions/FeeFlat.sol";
-import { TakerTraitsLib } from "../../contracts/libs/TakerTraits.sol";
+
+import { TakerTraitsLib } from "../../contracts/libs/traits/TakerTraits.sol";
+
+import { AquaSwapVMTest } from "./base/AquaSwapVMTest.sol";
 
 contract FeeAquaTest is AquaSwapVMTest {
     function setUp() public virtual override {

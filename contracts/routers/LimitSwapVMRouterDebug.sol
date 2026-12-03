@@ -6,9 +6,9 @@ pragma solidity 0.8.30;
 
 import { Simulator } from "@1inch/solidity-utils/contracts/mixins/Simulator.sol";
 
-import { Context } from "../libs/VM.sol";
-import { SwapVM } from "../SwapVM.sol";
+import { Context } from "../libs/vm/VM.sol";
 import { LimitOpcodesDebug } from "../opcodes/LimitOpcodesDebug.sol";
+import { SwapVM } from "../SwapVM.sol";
 
 contract LimitSwapVMRouterDebug is Simulator, SwapVM, LimitOpcodesDebug {
     /// @notice Deploy router with Aqua and WETH addresses

@@ -6,10 +6,12 @@ pragma solidity ^0.8.27;
 
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 
+import { XYCSwap } from "../../../contracts/instructions/amm/XYCSwap.sol";
+import { Salt } from "../../../contracts/instructions/common/Controls.sol";
+
 import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
+
 import { AquaSwapVMRouter, DeployCode, TraitsHelper } from "./SwapVMTestSetup.sol";
-import { XYCSwap } from "../../../contracts/instructions/XYCSwap.sol";
-import { Salt } from "../../../contracts/instructions/Controls.sol";
 
 /// @title Helper for Aqua orders — deploys AquaSwapVMRouter from artifact
 contract AquaSwapVMHelper {

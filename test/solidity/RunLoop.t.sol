@@ -4,26 +4,30 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Test, stdError } from "forge-std/Test.sol";
-import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
+
 import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
 
+import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+
+import { Test } from "forge-std/Test.sol";
+
+import { Decay } from "../../contracts/instructions/amm/Decay.sol";
+import { DynamicBalances } from "../../contracts/instructions/amm/DynamicBalances.sol";
+import { PeggedSwap } from "../../contracts/instructions/amm/PeggedSwap.sol";
+import { XYCConcentrateSwap } from "../../contracts/instructions/amm/XYCConcentrate.sol";
+import { XYCSwap } from "../../contracts/instructions/amm/XYCSwap.sol";
+import { Salt } from "../../contracts/instructions/common/Controls.sol";
+import { RequireMinRate } from "../../contracts/instructions/common/RequireMinRate.sol";
+import { Extruction } from "../../contracts/instructions/mixin/Extruction.sol";
+import { FeeFlatIn } from "../../contracts/instructions/mixin/FeeFlatIn.sol";
+
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
-import { TakerTraitsLib } from "../../contracts/libs/TakerTraits.sol";
-import { StaticBalances, DynamicBalances } from "../../contracts/instructions/Balances.sol";
-import { LimitSwap } from "../../contracts/instructions/LimitSwap.sol";
-import { Salt } from "../../contracts/instructions/Controls.sol";
-import { FeeFlatIn, FeeFlatOut } from "../../contracts/instructions/FeeFlat.sol";
-import { Decay } from "../../contracts/instructions/Decay.sol";
-import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
-import { XYCConcentrateSwap } from "../../contracts/instructions/XYCConcentrate.sol";
-import { XYCSwap } from "../../contracts/instructions/XYCSwap.sol";
-import { PeggedSwap } from "../../contracts/instructions/PeggedSwap.sol";
-import { RequireMinRate } from "../../contracts/instructions/MinRate.sol";
-import { InvalidateTokenOut, InvalidateTokenIn, InvalidateBit } from "../../contracts/instructions/Invalidators.sol";
-import { Extruction } from "../../contracts/instructions/Extruction.sol";
-import { ContextLib } from "../../contracts/libs/VM.sol";
+
+import { TakerTraitsLib } from "../../contracts/libs/traits/TakerTraits.sol";
+import { ContextLib } from "../../contracts/libs/vm/VM.sol";
+
+import { DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
 
 /**
  * @title RunLoopTest
@@ -174,14 +178,14 @@ contract RunLoopTest is Test {
     // ============================================
 
     /**
-     * @notice Test deep nesting (5 levels): DynamicBalances → Decay → Fee → MinRate → XYCConcentrate(terminal)
+     * @notice Test deep nesting (5 levels): DynamicBalances → Decay → Fee → RequireMinRate → XYCConcentrate(terminal)
      */
     function test_NestedRunLoop_Deep_SixLevels() public {
         bytes memory bytecode = bytes.concat(
             DynamicBalances.build(100e18, 100e18), // Level 0: DynamicBalances → runLoop
             Decay.build(3600), // Level 1: Decay → runLoop
             FeeFlatIn.build(0.01e7), // Level 2: Fee (1%) → runLoop
-            RequireMinRate.build(uint64(0.8e7), uint64(1.2e7)), // Level 3: MinRate → runLoop
+            RequireMinRate.build(uint64(0.8e7), uint64(1.2e7)), // Level 3: RequireMinRate → runLoop
             XYCConcentrateSwap.build(Math.sqrt(0.5e36), Math.sqrt(2.0e36)) // Level 4: XYCConcentrate (terminal)
         );
 
