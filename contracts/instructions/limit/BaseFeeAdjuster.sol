@@ -15,8 +15,8 @@ import { Context } from "../../libs/vm/VM.sol";
 /// @notice BaseFeeAdjuster opcode, price adjustment based on network gas costs
 /// @dev Encoding: [bool adjustIn, uint64 baseGasPrice, uint96 ethPrice, uint24 gasAmount]
 /// @dev Supports only single direction swaps; ETH price specified in token in for `adjustIn = true` or token out for `adjustIn = false`
-/// @dev Adjustment is applied to the total or remaining balance depending on ordering with InvalidateTokenOut for `adjustIn = true` or
-///   InvalidateTokenIn for `adjustIn = false`
+/// @dev Should be applied after surcharge applied and before InvalidateTokenOut for `adjustIn = true`
+///   or InvalidateTokenIn for `adjustIn = false`, applies discount to full order not separate fills
 library BaseFeeAdjuster {
     using CalldataParse for bytes;
 

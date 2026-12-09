@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="627" height="440" viewBox="0 0 627 440" role="img"
+    aria-labelledby="title description" font-family="Arial, Helvetica, sans-serif" fill="#18354a">
+    <title id="title">Dutch auction curve</title>
+    <desc id="description">
+        The asking price starts at 1600 X and falls by 0.33% each second. It drops below the
+        estimated market price of 1300 X after 63 seconds and reaches the maker's minimum of 1000 X
+        after 142 seconds.
+    </desc>
+    <style>
+        .curve { fill: none; stroke: #1777a0; stroke-width: 3.2; stroke-linejoin: round; }
+        .reference { fill: none; stroke: #362e36; stroke-width: 1.8; stroke-dasharray: 6 5; }
+        .axis { fill: none; stroke: #788b97; stroke-width: 1.3; }
+        .grid { fill: none; stroke: #dce5e9; }
+        .tick { font-size: 13px; fill: #475b67; }
+        .label { font-size: 15px; font-weight: 700; }
+        .on-grid { paint-order: stroke; stroke: white; stroke-width: 4; stroke-linejoin: round; }
+    </style>
+    <rect width="627" height="440" fill="white" />
+    <!-- Each grid square spans 15 seconds and 10 percentage points. -->
+    <path class="grid"
+        d="M110 60V360 M160 60V360 M210 60V360 M260 60V360 M310 60V360 M360 60V360 M410 60V360
+           M460 60V360 M510 60V360 M560 60V360 M60 310H560 M60 260H560 M60 210H560 M60 160H560
+           M60 110H560 M60 60H560" />
+    <path class="axis"
+        d="M60 60V360H560 M60 360v5 M110 360v5 M160 360v5 M210 360v5 M260 360v5 M310 360v5
+           M360 360v5 M410 360v5 M460 360v5 M510 360v5 M560 360v5 M55 360h5 M55 310h5 M55 260h5
+           M55 210h5 M55 160h5 M55 110h5 M55 60h5" />
+    <g class="tick" text-anchor="end">
+        <text x="50" y="364">0%</text>
+        <text x="50" y="314">10%</text>
+        <text x="50" y="264">20%</text>
+        <text x="50" y="214">30%</text>
+        <text x="50" y="164">40%</text>
+        <text x="50" y="114">50%</text>
+        <text x="50" y="64">60%</text>
+    </g>
+    <g class="tick" text-anchor="middle">
+        <text x="60" y="380">0s</text>
+        <text x="110" y="380">15s</text>
+        <text x="160" y="380">30s</text>
+        <text x="210" y="380">45s</text>
+        <text x="260" y="380">60s</text>
+        <text x="310" y="380">75s</text>
+        <text x="360" y="380">90s</text>
+        <text x="410" y="380">105s</text>
+        <text x="460" y="380">120s</text>
+        <text x="510" y="380">135s</text>
+        <text x="560" y="380">150s</text>
+    </g>
+    <g class="label" text-anchor="middle" dominant-baseline="central">
+        <text x="60" y="30">Surcharge</text>
+        <text x="593" y="360">Time</text>
+    </g>
+    <path class="reference" d="M60 210H560" />
+    <!-- One quote per second, with a 60% initial surcharge and decay of 0.9967e18. -->
+    <polyline class="curve"
+        points="60,60 63.33,63 66.67,65.5 70,68 73.33,71 76.67,73.5 80,76 83.33,78.5 86.67,81
+                90,83.5 93.33,86.5 96.67,89 100,91.5 103.33,94 106.67,96.5 110,99 113.33,101.5
+                116.67,104 120,106.5 123.33,109 126.67,111.5 130,114 133.33,116.5 136.67,119
+                140,121.5 143.33,123.5 146.67,126 150,128.5 153.33,131 156.67,133.5 160,136
+                163.33,138 166.67,140.5 170,143 173.33,145.5 176.67,147.5 180,150 183.33,152.5
+                186.67,154.5 190,157 193.33,159.5 196.67,161.5 200,164 203.33,166 206.67,168.5
+                210,171 213.33,173 216.67,175.5 220,177.5 223.33,180 226.67,182 230,184.5
+                233.33,186.5 236.67,189 240,191 243.33,193 246.67,195.5 250,197.5 253.33,200
+                256.67,202 260,204 263.33,206.5 266.67,208.5 270,210.5 273.33,213 276.67,215
+                280,217 283.33,219 286.67,221.5 290,223.5 293.33,225.5 296.67,227.5 300,229.5
+                303.33,232 306.67,234 310,236 313.33,238 316.67,240 320,242 323.33,244
+                326.67,246 330,248 333.33,250 336.67,252 340,254 343.33,256 346.67,258 350,260
+                353.33,262 356.67,264 360,266 363.33,268 366.67,270 370,272 373.33,274
+                376.67,276 380,278 383.33,279.5 386.67,281.5 390,283.5 393.33,285.5 396.67,287.5
+                400,289 403.33,291 406.67,293 410,295 413.33,296.5 416.67,298.5 420,300.5
+                423.33,302.5 426.67,304 430,306 433.33,308 436.67,309.5 440,311.5 443.33,313
+                446.67,315 450,317 453.33,318.5 456.67,320.5 460,322 463.33,324 466.67,325.5
+                470,327.5 473.33,329.5 476.67,331 480,333 483.33,334.5 486.67,336 490,338
+                493.33,339.5 496.67,341.5 500,343 503.33,345 506.67,346.5 510,348 513.33,350
+                516.67,351.5 520,353.5 523.33,355 526.67,356.5 530,358.5 533.33,360 560,360" />
+    <defs>
+        <g id="price-marker">
+            <path class="axis" d="M4 -4l14 -14h12" />
+            <circle r="4.5" fill="white" stroke="#18354a" stroke-width="2" />
+        </g>
+    </defs>
+    <g font-size="14" font-weight="700">
+        <g transform="translate(60 60)">
+            <path class="axis" d="M4 -4l14 -14h26" />
+            <circle r="4.5" fill="white" stroke="#18354a" stroke-width="2" />
+            <text class="on-grid" x="50" y="-13">1600 X</text>
+        </g>
+        <g transform="translate(160 136)" text-anchor="end">
+            <use href="#price-marker" transform="rotate(180)" />
+            <text class="on-grid" x="-36" y="23">1448 X</text>
+        </g>
+        <g transform="translate(269.17 210)" text-anchor="end">
+            <use href="#price-marker" transform="rotate(180)" />
+            <text class="on-grid" x="-36" y="23">1300 X</text>
+        </g>
+        <g transform="translate(360 266)">
+            <use href="#price-marker" />
+            <text class="on-grid" x="36" y="-13">1188 X</text>
+        </g>
+        <g transform="translate(533.33 360)">
+            <path class="axis" d="M0 -5V-30" />
+            <circle r="4.5" fill="white" stroke="#18354a" stroke-width="2" />
+            <text class="on-grid" text-anchor="middle" y="-36">1000 X</text>
+        </g>
+    </g>
+    <g aria-label="Legend" font-size="15">
+        <g transform="translate(116 412)">
+            <path class="curve" d="M0 0h28" />
+            <text x="38" y="5">Asking price</text>
+        </g>
+        <g transform="translate(307 412)">
+            <path class="reference" d="M0 0h28" />
+            <text x="38" y="5">Estimated market price</text>
+        </g>
+    </g>
+</svg>
