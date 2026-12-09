@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="5 -16 600 600"
+     role="img" aria-labelledby="title description" font-family="Arial, Helvetica, sans-serif" fill="#18354a">
+  <title id="title">XYCSwap: the same input buys less Y on the second swap</title>
+  <desc id="description">The reserve curve is X × Y = 360000. Starting from 600 X and 600 Y,
+    the first 300 X buys 200 Y and leaves 900 X and 400 Y. The next 300 X buys only 100 Y,
+    leaving 1200 X and 300 Y. Both swaps are fee-free.</desc>
+  <style>
+    .grid { fill: none; stroke: #dce5e9; }
+    .axis { fill: none; stroke: #788b97; stroke-width: 1.3; }
+    .tick { font-size: 13px; fill: #475b67; }
+    .label { font-size: 15px; font-weight: 700; }
+    .on-grid { paint-order: stroke; stroke: white; stroke-width: 4; stroke-linejoin: round; }
+  </style>
+  <rect x="5" y="-16" width="600" height="600" fill="white"/>
+
+  <!-- Each 125-pixel grid square spans 500 tokens on both axes. -->
+  <path class="grid" d="M189 36V536 M314 36V536 M439 36V536 M564 36V536
+                        M64 411H564 M64 286H564 M64 161H564 M64 36H564"/>
+  <path class="axis" d="M64 36V536H564 M64 536v5 M189 536v5 M314 536v5 M439 536v5 M564 536v5
+                        M59 536h5 M59 411h5 M59 286h5 M59 161h5 M59 36h5"/>
+  <g class="tick" text-anchor="end">
+    <text x="54" y="540">0</text><text x="54" y="415">500</text><text x="54" y="290">1000</text>
+    <text x="54" y="165">1500</text><text x="54" y="40">2000</text>
+  </g>
+  <g class="tick" text-anchor="middle">
+    <text x="64" y="556">0</text><text x="189" y="556">500</text><text x="314" y="556">1000</text>
+    <text x="439" y="556">1500</text><text x="564" y="556">2000</text>
+  </g>
+  <g class="label">
+    <text x="64" y="24" text-anchor="middle">Y</text>
+    <text x="585" y="540" text-anchor="end">X</text>
+    <text x="552" y="64" text-anchor="end">X × Y = 360K</text>
+  </g>
+
+  <!-- Points are reserve pairs on Y = 360000 / X. The heavier segment covers the two swaps. -->
+  <g transform="translate(64 536) scale(.25 -.25)" fill="none" stroke="#1777a0" stroke-width="8" stroke-linejoin="round">
+    <polyline points="180,2000 190,1894.74 200,1800 210,1714.29 220,1636.36 230,1565.22 240,1500
+                      250,1440 260,1384.62 270,1333.33 280,1285.71 290,1241.38 300,1200 325,1107.69
+                      350,1028.57 375,960 400,900 425,847.06 450,800 475,757.89 500,720 525,685.71
+                      550,654.55 575,626.09 600,600"/>
+    <polyline stroke-width="16" points="600,600 625,576 650,553.85 675,533.33 700,514.29 725,496.55
+                      750,480 775,464.52 800,450 825,436.36 850,423.53 875,411.43 900,400 925,389.19
+                      950,378.95 975,369.23 1000,360 1025,351.22 1050,342.86 1075,334.88 1100,327.27
+                      1125,320 1150,313.04 1175,306.38 1200,300"/>
+    <polyline points="1200,300 1250,288 1300,276.92 1350,266.67 1400,257.14 1450,248.28 1500,240
+                      1550,232.26 1600,225 1650,218.18 1700,211.76 1750,205.71 1800,200 1850,194.59
+                      1900,189.47 1950,184.62 2000,180"/>
+  </g>
+
+  <defs>
+    <g id="reserve-marker">
+      <path class="axis" d="M-4 4l-10 10h-14"/>
+      <circle r="4.5" fill="white" stroke="#18354a" stroke-width="2"/>
+    </g>
+  </defs>
+  <g text-anchor="end" font-size="14" font-weight="700">
+    <g transform="translate(214 386)">
+      <use href="#reserve-marker"/>
+      <text x="-34" y="19" class="on-grid">600 X × 600 Y</text>
+    </g>
+    <g transform="translate(289 436)">
+      <use href="#reserve-marker"/>
+      <text x="-34" y="19" class="on-grid">900 X × 400 Y</text>
+    </g>
+    <g transform="translate(364 461)">
+      <use href="#reserve-marker"/>
+      <text x="-34" y="19" class="on-grid">1200 X × 300 Y</text>
+    </g>
+  </g>
+</svg>
