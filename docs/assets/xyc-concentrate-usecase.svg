@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="5 -16 600 600"
+     role="img" aria-labelledby="title description" font-family="Arial, Helvetica, sans-serif" fill="#18354a">
+  <title id="title">XYCConcentrateSwap between 0.5 and 1.25 Y per X</title>
+  <desc id="description">Both overview axes run from 0 to 24K in effective reserves.
+    The small box marks the tradable part of the curve; the inset magnifies that box.
+    The horizontal dashed guide extends 5366 X from the Y axis to the midpoint of the box’s left edge;
+    the vertical dashed guide extends 4242 Y from the X axis to the midpoint of its bottom edge.
+    Its upper-left corner has real reserves of 0 X and 2465 Y at
+    1.25 Y per X. Starting from 1500 X and 1000 Y, a sale of 300 X leaves 1800 X and
+    781 Y. Buying 1000 X for about 815 Y then leaves 800 X and 1595 Y. The lower-right
+    corner marks the 0.5 Y per X boundary. Both swaps are fee-free.</desc>
+  <style>
+    .grid { fill: none; stroke: #dce5e9; }
+    .axis { fill: none; stroke: #788b97; stroke-width: 1.3; }
+    .tick { font-size: 13px; fill: #475b67; }
+    .label { font-size: 15px; font-weight: 700; }
+    .on-grid { paint-order: stroke; stroke: white; stroke-width: 4; stroke-linejoin: round; }
+  </style>
+  <rect x="5" y="-16" width="600" height="600" fill="white"/>
+
+  <!-- Each 125-pixel grid square spans 6000 tokens on both overview axes. -->
+  <path class="grid" d="M189 36V536 M314 36V536 M439 36V536 M564 36V536
+                        M64 411H564 M64 286H564 M64 161H564 M64 36H564"/>
+  <path class="axis" d="M64 36V536H564 M64 536v5 M189 536v5 M314 536v5 M439 536v5 M564 536v5
+                        M59 536h5 M59 411h5 M59 286h5 M59 161h5 M59 36h5"/>
+  <g class="tick" text-anchor="end">
+    <text x="54" y="540">0</text><text x="54" y="415">6K</text><text x="54" y="290">12K</text>
+    <text x="54" y="165">18K</text><text x="54" y="40">24K</text>
+  </g>
+  <g class="tick" text-anchor="middle">
+    <text x="64" y="556">0</text><text x="189" y="556">6K</text><text x="314" y="556">12K</text>
+    <text x="439" y="556">18K</text><text x="564" y="556">24K</text>
+  </g>
+  <g class="label">
+    <text x="64" y="24" text-anchor="middle">Y</text>
+    <text x="585" y="540" text-anchor="end">X</text>
+    <text x="552" y="56" text-anchor="end">X × Y ≈ 36M</text>
+  </g>
+
+  <!-- Effective-reserve coordinates. The frame origin is the pair of virtual offsets.
+       Its upper-left and lower-right corners are the two price-boundary points. -->
+  <defs>
+    <rect id="range-frame" x="5366.171" y="4242.331" width="3118.490" height="2465.383"/>
+    <clipPath id="price-range" clipPathUnits="userSpaceOnUse"><use href="#range-frame"/></clipPath>
+    <polyline id="curve" fill="none" stroke-linejoin="round" points="
+      1499.780752,24000 1600,22496.711 1700,21173.375
+      1799.736903,20000 1900,18944.599 2000,17997.369 2100,17140.351 2249.671129,16000 2400,14997.808
+      2600,13844.130 2800,12855.264 3000,11998.246 3200,11248.356 3400,10586.688
+      3599.474,10000 3800,9472.299 4000,8998.685 4200,8570.176 4400,8180.622
+      4600,7824.943 4800,7498.904 5000,7198.948 5200,6922.065 5366.171,6707.714
+      5400,6665.692 5600,6427.632 5800,6205.989 6000,5999.123 6166.171,5837.454 6200,5805.603
+      6400,5624.178 6600,5453.748 6800,5293.344 6866.171,5242.331 7000,5142.105
+      7166.171,5022.869 7200,4999.269 7400,4864.154 7600,4736.150 7800,4614.710
+      8000,4499.342 8200,4389.602 8400,4285.088 8484.661,4242.331 8600,4185.435
+      8800,4090.311 9000,3999.415 9200,3912.472 9400,3829.227 9600,3749.452
+      9800,3672.932 10000,3599.474 11500,3129.977 13000,2768.826 15000,2399.649
+      16000,2249.671129 18000,1999.708 20000,1799.736903 22000,1636.124 24000,1499.780752"/>
+  </defs>
+  <g transform="translate(64 536) scale(.020833333333 -.020833333333)">
+    <path d="M0 5475.0225H5366.171 M6925.416 4242.331V0" fill="none" stroke="#7895a5" stroke-width="48" stroke-dasharray="192 144"/>
+    <use href="#curve" stroke="#93a6b0" stroke-width="86.4"/>
+    <use href="#curve" stroke="#1777a0" stroke-width="144" clip-path="url(#price-range)"/>
+    <use href="#range-frame" fill="none" stroke="#7895a5" stroke-width="48"/>
+  </g>
+  <g class="tick on-grid">
+    <text x="120" y="415" text-anchor="middle">Virtual 5366 X</text>
+    <text x="216" y="496">Virtual 4242 Y</text>
+  </g>
+
+  <path d="M240.76 396.26L318.8 340.8" fill="none" stroke="#93a6b0" stroke-dasharray="3 4"/>
+  <g aria-label="Detail of the tradable price range" transform="translate(203.3 68) scale(1.1)">
+    <rect width="317" height="248" fill="white" stroke="#93a6b0"/>
+    <text x="49" y="23" class="label" text-anchor="middle">Y</text>
+    <text x="305" y="221" class="label" text-anchor="end">X</text>
+    <path class="axis" d="M49 32V216.904H282.887 M45 32h4 M45 216.904h4
+                          M49 216.904v4 M171.537 216.904v4 M282.887 216.904v4"/>
+    <g class="tick" text-anchor="end">
+      <text x="41" y="36">6708</text><text x="41" y="221">4242</text>
+    </g>
+    <g class="tick" text-anchor="middle">
+      <text x="49" y="236">5366</text><text x="171.537" y="236">7000</text>
+      <text x="282.887" y="236">8485</text>
+    </g>
+    <!-- Magnify exactly the overview box, using the same curve and scale on both axes. -->
+    <svg x="49" y="32" width="233.88675" height="184.903725"
+         viewBox="5366.171 -6707.714 3118.490 2465.383" overflow="hidden">
+      <use href="#curve" transform="scale(1 -1)" stroke="#1777a0" stroke-width="42"/>
+    </svg>
+    <path class="axis" d="M49 32l13 8h14 M109 97.269l12 -14h9 M161.5 141.904l12 -18h9
+                          M184 158.363l-12 16h-9 M282.887 216.904l12 -21v-16"/>
+    <g fill="white" stroke="#18354a" stroke-width="2">
+      <circle cx="49" cy="32" r="4"/><circle cx="109" cy="97.269" r="4"/><circle cx="161.5" cy="141.904" r="4"/>
+      <circle cx="184" cy="158.363" r="4"/><circle cx="282.887" cy="216.904" r="4"/>
+    </g>
+    <g class="on-grid" font-size="14" font-weight="700">
+      <text x="82" y="38" class="tick" font-weight="400">1.25 Y per X</text>
+      <text x="82" y="55">0 X × 2465 Y</text>
+      <text x="136" y="88">800 X × 1595 Y</text>
+      <text x="188" y="129">1500 X × 1000 Y</text>
+      <g text-anchor="end">
+        <text x="157" y="179">1800 X × 781 Y</text>
+        <text x="305" y="153" class="tick" font-weight="400">0.5 Y per X</text>
+        <text x="305" y="171">3118 X × 0 Y</text>
+      </g>
+    </g>
+  </g>
+</svg>
