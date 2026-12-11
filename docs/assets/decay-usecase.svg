@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="784" height="447" viewBox="-0.43 33 784 447" role="img" aria-labelledby="title desc"
+     font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#18354a">
+  <title id="title">XYC + Decay: arbitrage profit</title>
+  <desc id="desc">The swap moves along XY = 100000000 from (10000, 10000) to (20000, 5000).
+    At the market price of 1 Y per X, the full reverse trade earns 5000 X. Unwinding from 20K to 15K X
+    earns about 3333 X (far arbitrage); from 15K to 10K X it earns about 1667 X (nearby arbitrage).
+    Five equally spaced blocks span the decay period. Each releases 20% of the original
+    resistance. A fee-free reverse trade back to market each block earns about 215, 208, 200,
+    193 and 187 X respectively, or about 1003 X in total.</desc>
+  <style>
+    .title { font-size: 24px; font-weight: 700; }
+    .heading { font-size: 18px; font-weight: 700; }
+    .value { font-weight: 700; }
+    .secondary { fill: #516776; }
+    .caption { font-size: 13px; fill: #516776; }
+    .swap { fill: #1769b2; }
+    .decay { fill: #087666; }
+    .guide { fill: none; stroke: #8398a4; stroke-width: 1.5; stroke-linejoin: round; }
+    .rule { fill: none; stroke: #d7e1e6; }
+    .on-grid { paint-order: stroke; stroke: #fff; stroke-width: 4; stroke-linejoin: round; }
+  </style>
+  <rect x="-0.43" y="33" width="784" height="447" fill="#fff"/>
+  <defs>
+    <!-- Each coordinate unit is 100 tokens on both axes: X · Y = 100000000 in token units. -->
+    <g id="xyc" fill="none" stroke="#18354a" stroke-width="3.4" stroke-linejoin="round">
+      <polyline points="
+      28.5714,350 29,344.8276 30,333.3333 31,322.5806 32,312.5 33,303.0303 34,294.1176 35,285.7143
+      36,277.7778 37,270.2703 38,263.1579 39,256.4103 40,250 41,243.9024 42,238.0952 43,232.5581
+      44,227.2727 45,222.2222 46,217.3913 47,212.766 48,208.3333 49,204.0816 50,200 52,192.3077
+      54,185.1852 56,178.5714 58,172.4138 60,166.6667 62,161.2903 64,156.25 66,151.5152 68,147.0588
+      70,142.8571 72,138.8889 74,135.1351 76,131.5789 78,128.2051 80,125 82,121.9512 84,119.0476
+      86,116.2791 88,113.6364 90,111.1111 92,108.6957 94,106.383 96,104.1667 98,102.0408 100,100"/>
+      <polyline stroke="#1769b2" stroke-width="4.6" points="100,100
+      104,96.1538 108,92.5926 112,89.2857 116,86.2069 120,83.3333 124,80.6452 128,78.125 132,75.7576
+      136,73.5294 140,71.4286 144,69.4444 148,67.5676 152,65.7895 156,64.1026 160,62.5 164,60.9756
+      168,59.5238 172,58.1395 176,56.8182 180,55.5556 184,54.3478 188,53.1915 192,52.0833 196,51.0204
+      200,50"/>
+      <polyline points="200,50 208,48.0769 216,46.2963 224,44.6429 232,43.1034 240,41.6667 248,40.3226 256,39.0625
+      264,37.8788 272,36.7647 280,35.7143 288,34.7222 296,33.7838 304,32.8947 312,32.0513 320,31.25
+      328,30.4878 336,29.7619 344,29.0698 350,28.5714"/>
+    </g>
+  </defs>
+
+  <g transform="translate(0 -3)">
+    <!-- Each grid square spans 5000 tokens on either axis. -->
+    <g transform="translate(56 440) scale(1.04 -1.04)">
+      <path fill="none" stroke="#e4eaee"
+            d="M50 0V350 M100 0V350 M150 0V350 M200 0V350 M250 0V350 M300 0V350 M350 0V350
+               M0 50H350 M0 100H350 M0 150H350 M0 200H350 M0 250H350 M0 300H350 M0 350H350"/>
+      <path class="guide" d="M0 350V0H350"/>
+      <use xlink:href="#xyc"/>
+    </g>
+    <text class="secondary on-grid" x="408" y="100" text-anchor="end">X × Y = 100M</text>
+    <g class="caption">
+      <g text-anchor="end">
+        <text x="46" y="80">35K</text><text x="46" y="132">30K</text><text x="46" y="184">25K</text>
+        <text x="46" y="236">20K</text><text x="46" y="288">15K</text><text x="46" y="340">10K</text>
+        <text x="46" y="392">5K</text><text x="46" y="444">0</text>
+      </g>
+      <g text-anchor="middle">
+        <text x="108" y="456">5K</text><text x="160" y="456">10K</text><text x="212" y="456">15K</text>
+        <text x="264" y="456">20K</text><text x="316" y="456">25K</text><text x="368" y="456">30K</text>
+        <text x="420" y="456">35K</text>
+      </g>
+    </g>
+    <g class="value">
+      <text x="56" y="68" text-anchor="middle">Y</text><text x="440" y="444" text-anchor="end">X</text>
+    </g>
+
+    <g transform="translate(160 336)">
+      <path class="guide" d="M3 -4L22 -37H30"/>
+      <text class="caption on-grid" x="36" y="-48">Market price</text>
+      <text class="value on-grid" x="36" y="-28">1 Y/X</text>
+      <circle r="6" fill="#fff" stroke="#18354a" stroke-width="3"/>
+    </g>
+    <g transform="translate(264 388)">
+      <path class="guide" d="M3 -4L22 -37H30"/>
+      <text class="caption on-grid" x="36" y="-48">Post-swap price</text>
+      <text class="value on-grid" x="36" y="-28">0.25 Y/X</text>
+      <circle r="6" fill="#18354a" stroke="#fff" stroke-width="2"/>
+    </g>
+    <g class="swap">
+      <path d="M-7 -6L7 0L-7 6Z" transform="translate(226 376.4) rotate(20.5)"/>
+      <text class="value on-grid" x="220" y="356" text-anchor="middle">Swap</text>
+    </g>
+    <g class="caption" text-anchor="middle">
+      <path class="guide" d="M160 400V404H264V400 M212 400V404"/>
+      <text x="186" y="424">Nearby</text><text x="238" y="424">Far</text>
+    </g>
+  </g>
+
+  <g transform="translate(468.57 48)">
+    <text class="title" y="44">Arbitrage profit</text>
+    <g class="value">
+      <text y="72">Far arbitrage</text><text x="288" y="82" text-anchor="end">3333 X</text>
+      <text y="120">Nearby arbitrage</text><text x="288" y="130" text-anchor="end">1667 X</text>
+    </g>
+    <g class="secondary">
+      <text y="92">Buy 5000 X for 1667 Y</text>
+      <text y="140">Buy 5000 X for 3333 Y</text>
+    </g>
+    <path class="rule" d="M0 160H288 M0 308H288"/>
+
+    <text class="heading" y="192">Decay prevents far arbitrages</text>
+    <text y="220">Full opportunity</text>
+    <text class="value" x="288" y="220" text-anchor="end">5000 X</text>
+    <rect y="232" width="288" height="8" rx="4"/>
+    <text y="268">With Decay · 5 blocks</text>
+    <text class="value decay" x="288" y="268" text-anchor="end">≈ 1003 X</text>
+    <rect y="280" width="288" height="8" rx="4" fill="#e4eaee"/>
+    <rect class="decay" y="280" width="57.7728" height="8" rx="4"/>
+
+    <text class="heading" y="340">One arbitrage per block</text>
+    <g class="secondary">
+      <text y="368">Block</text>
+      <g text-anchor="middle">
+        <text x="90" y="368">1</text><text x="134" y="368">2</text><text x="178" y="368">3</text>
+        <text x="222" y="368">4</text><text x="266" y="368">5</text>
+      </g>
+    </g>
+    <text y="390.4">Profit (X)</text>
+    <g class="decay" text-anchor="middle">
+      <text x="90" y="390.4">215</text><text x="134" y="390.4">208</text><text x="178" y="390.4">200</text>
+      <text x="222" y="390.4">193</text><text x="266" y="390.4">187</text>
+    </g>
+  </g>
+</svg>
