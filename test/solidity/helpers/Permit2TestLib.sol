@@ -4,9 +4,10 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Vm } from "forge-std/Vm.sol";
-import { IERC20 } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
 import { IPermit2 } from "@1inch/solidity-utils/contracts/interfaces/IPermit2.sol";
+import { IERC20 } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
+
+import { Vm } from "forge-std/Vm.sol";
 
 library Permit2TestLib {
     address internal constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;

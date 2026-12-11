@@ -4,7 +4,8 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { FeeProtocol, FeeProtocolSurplus } from "../../../contracts/instructions/FeeProtocol.sol";
+import { FeeProtocol } from "../../../contracts/instructions/mixin/FeeProtocol.sol";
+import { FeeProtocolSurplus } from "../../../contracts/instructions/mixin/FeeProtocolSurplus.sol";
 
 /// @notice Test helpers building common single-target FeeProtocol instructions
 library FeeBuilders {

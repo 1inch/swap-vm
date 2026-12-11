@@ -4,15 +4,18 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 
+import { Test } from "forge-std/Test.sol";
+
+import { FillGridAdjuster } from "../../contracts/instructions/limit/FillGridAdjuster.sol";
+import { LimitSwap } from "../../contracts/instructions/limit/LimitSwap.sol";
+import { PiecewiseLinearSurcharge } from "../../contracts/instructions/limit/PiecewiseLinearSurcharge.sol";
+import { StaticBalances } from "../../contracts/instructions/limit/StaticBalances.sol";
+
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
-import { StaticBalances } from "../../contracts/instructions/Balances.sol";
-import { PiecewiseLinearSurcharge } from "../../contracts/instructions/PiecewiseLinearSurcharge.sol";
-import { FillGridAdjuster } from "../../contracts/instructions/FillGridAdjuster.sol";
-import { LimitSwap } from "../../contracts/instructions/LimitSwap.sol";
+
+import { DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
 
 contract FillGridAdjusterTest is Test {
     uint256 private constant MAKER_PRIVATE_KEY = 0xBEEF;

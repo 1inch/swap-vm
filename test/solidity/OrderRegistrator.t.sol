@@ -4,15 +4,20 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
-import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
 import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
 
-import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { LimitSwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+
+import { Test } from "forge-std/Test.sol";
+
 import { OrderRegistrator } from "../../contracts/extensions/OrderRegistrator.sol";
-import { OrderRegistrator, OrderRegistratorLib } from "../../contracts/extensions/OrderRegistrator.sol";
+import { OrderRegistratorLib } from "../../contracts/extensions/OrderRegistrator.sol";
+
+import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
+
+import { DeployCode, LimitSwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+
 import { ERC1271MakerMock } from "./mocks/ERC1271MakerMock.sol";
 
 contract OrderRegistratorTest is Test {

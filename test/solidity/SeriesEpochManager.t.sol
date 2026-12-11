@@ -4,18 +4,20 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
-import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
 
+import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+
+import { Test } from "forge-std/Test.sol";
+
+import { Salt } from "../../contracts/instructions/common/Controls.sol";
+import { ValidateSeriesEpoch, ValidateSeriesEpochExternal } from "../../contracts/instructions/common/SeriesEpochManager.sol";
+import { LimitSwap } from "../../contracts/instructions/limit/LimitSwap.sol";
+import { StaticBalances } from "../../contracts/instructions/limit/StaticBalances.sol";
+
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { LimitSwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
 
-import { StaticBalances, DynamicBalances } from "../../contracts/instructions/Balances.sol";
-import { Salt } from "../../contracts/instructions/Controls.sol";
-import { LimitSwap } from "../../contracts/instructions/LimitSwap.sol";
-import { ValidateSeriesEpoch, ValidateSeriesEpochExternal } from "../../contracts/instructions/SeriesEpochManager.sol";
-
+import { DeployCode, LimitSwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
 
 /// @title SeriesEpochManager tests
 contract SeriesEpochManagerTest is Test {

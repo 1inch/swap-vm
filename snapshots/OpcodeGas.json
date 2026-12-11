@@ -43,7 +43,7 @@
   "StaticBalances": "1641",
   "Stop": "301",
   "ValidateSeriesEpoch": "3367",
-  "WhitelistCoequal": "1003",
+  "Whitelist": "1003",
   "WhitelistSequential": "1207",
   "XYCConcentrateSwap": "4686",
   "XYCSwap": "1180"

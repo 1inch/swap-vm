@@ -5,13 +5,17 @@ pragma solidity ^0.8.27;
 /// @custom:copyright © 2026 Degensoft Ltd
 
 import { Test } from "forge-std/Test.sol";
-import { StorageSlots } from "../../contracts/libs/StorageSlots.sol";
-import { DynamicBalances } from "../../contracts/instructions/Balances.sol";
-import { Decay } from "../../contracts/instructions/Decay.sol";
-import { InvalidateBit, InvalidateTokenIn, InvalidateTokenOut } from "../../contracts/instructions/Invalidators.sol";
-import { ValidateSeriesEpoch } from "../../contracts/instructions/SeriesEpochManager.sol";
+
 import { OrderRegistratorLib } from "../../contracts/extensions/OrderRegistrator.sol";
+
+import { Decay } from "../../contracts/instructions/amm/Decay.sol";
+import { DynamicBalances } from "../../contracts/instructions/amm/DynamicBalances.sol";
+import { ValidateSeriesEpoch } from "../../contracts/instructions/common/SeriesEpochManager.sol";
+import { InvalidateBit } from "../../contracts/instructions/limit/InvalidateBit.sol";
+import { InvalidateTokenIn, InvalidateTokenOut } from "../../contracts/instructions/limit/InvalidateToken.sol";
+
 import { ReentrancyProtection } from "../../contracts/libs/ReentrancyProtection.sol";
+import { StorageSlots } from "../../contracts/libs/StorageSlots.sol";
 
 contract StorageSlotsTest is Test {
     function test_StorageSlots() public pure {

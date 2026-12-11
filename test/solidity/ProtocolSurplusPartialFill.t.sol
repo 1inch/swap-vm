@@ -4,22 +4,28 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
 import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
-import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+
 import { CalldataPtrLib } from "@1inch/solidity-utils/contracts/libraries/CalldataPtr.sol";
+import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+
+import { Test } from "forge-std/Test.sol";
+
+import { PatchSwapRegisters } from "../../contracts/instructions/common/Debug.sol";
+import { InvalidateTokenIn, InvalidateTokenOut } from "../../contracts/instructions/limit/InvalidateToken.sol";
+import { LimitSwap } from "../../contracts/instructions/limit/LimitSwap.sol";
+import { PiecewiseLinearSurcharge } from "../../contracts/instructions/limit/PiecewiseLinearSurcharge.sol";
+import { StaticBalances } from "../../contracts/instructions/limit/StaticBalances.sol";
+import { FeeProtocolSurplus } from "../../contracts/instructions/mixin/FeeProtocolSurplus.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
-import { TakerTraitsLib } from "../../contracts/libs/TakerTraits.sol";
-import { Context, SwapRegisters } from "../../contracts/libs/VM.sol";
-import { Opcode } from "../../contracts/libs/OpcodeList.sol";
-import { StaticBalances } from "../../contracts/instructions/Balances.sol";
-import { LimitSwap } from "../../contracts/instructions/LimitSwap.sol";
-import { InvalidateTokenIn, InvalidateTokenOut } from "../../contracts/instructions/Invalidators.sol";
-import { PiecewiseLinearSurcharge } from "../../contracts/instructions/PiecewiseLinearSurcharge.sol";
-import { FeeProtocol, FeeProtocolSurplus } from "../../contracts/instructions/FeeProtocol.sol";
-import { PatchSwapRegisters } from "../../contracts/instructions/Debug.sol";
+
+import { TakerTraitsLib } from "../../contracts/libs/traits/TakerTraits.sol";
+import { Opcode } from "../../contracts/libs/vm/OpcodeList.sol";
+import { Context, SwapRegisters } from "../../contracts/libs/vm/VM.sol";
+
+import { DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+
 import { FeeBuilders } from "./utils/FeeBuilders.sol";
 
 contract ProtocolSurplusPartialFillTest is Test {

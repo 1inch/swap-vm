@@ -12,18 +12,20 @@ pragma solidity ^0.8.27;
 ///      apply to the AMM invariant curve, NOT to the final price paid by takers.
 ///      Takers always pay: AMM_price + fee_layer.
 
-import { Test } from "forge-std/Test.sol";
 import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
 import { SafeCast } from "@openzeppelin/contracts/utils/math/SafeCast.sol";
+
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
-import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
+
+import { Test } from "forge-std/Test.sol";
+
+import { DynamicBalances } from "../../contracts/instructions/amm/DynamicBalances.sol";
+import { XYCConcentrateSwap } from "../../contracts/instructions/amm/XYCConcentrate.sol";
+import { FeeFlatIn } from "../../contracts/instructions/mixin/FeeFlatIn.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
-import { FeeFlatIn, FeeFlatOut } from "../../contracts/instructions/FeeFlat.sol";
-import { XYCConcentrateSwap } from "../../contracts/instructions/XYCConcentrate.sol";
-import { StaticBalances, DynamicBalances } from "../../contracts/instructions/Balances.sol";
 
+import { DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
 
 contract XYCConcentrateFeeEffectivePriceBoundsTest is Test {
     using SafeCast for uint256;

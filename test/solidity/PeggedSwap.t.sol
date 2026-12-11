@@ -4,17 +4,25 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test, stdError } from "forge-std/Test.sol";
 import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
+
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 
+import { stdError, Test } from "forge-std/Test.sol";
+
+import { DynamicBalances } from "../../contracts/instructions/amm/DynamicBalances.sol";
+import { PeggedSwap } from "../../contracts/instructions/amm/PeggedSwap.sol";
+import { StaticBalances } from "../../contracts/instructions/limit/StaticBalances.sol";
+import { FeeFlatIn } from "../../contracts/instructions/mixin/FeeFlatIn.sol";
+import { FeeFlatOut } from "../../contracts/instructions/mixin/FeeFlatOut.sol";
+
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
-import { TakerTraitsLib } from "../../contracts/libs/TakerTraits.sol";
-import { Opcode } from "../../contracts/libs/OpcodeList.sol";
-import { DynamicBalances, StaticBalances } from "../../contracts/instructions/Balances.sol";
-import { PeggedSwap } from "../../contracts/instructions/PeggedSwap.sol";
-import { FeeFlatIn, FeeFlatOut } from "../../contracts/instructions/FeeFlat.sol";
+
+import { TakerTraitsLib } from "../../contracts/libs/traits/TakerTraits.sol";
+import { Opcode } from "../../contracts/libs/vm/OpcodeList.sol";
+
+import { DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+
 import { TokenMockDecimals } from "./mocks/TokenMockDecimals.sol";
 
 contract PeggedSwapBuilder {

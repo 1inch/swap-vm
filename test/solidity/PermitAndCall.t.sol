@@ -4,19 +4,25 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
 import { IPermit2 } from "@1inch/solidity-utils/contracts/interfaces/IPermit2.sol";
 
-import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter } from "../../contracts/routers/SwapVMRouter.sol";
-import { TakerTraitsLib } from "../../contracts/libs/TakerTraits.sol";
-import { OpcodesDebug } from "../../contracts/opcodes/OpcodesDebug.sol";
-import { StaticBalances } from "../../contracts/instructions/Balances.sol";
-import { LimitSwap } from "../../contracts/instructions/LimitSwap.sol";
+import { Test } from "forge-std/Test.sol";
 
-import { ERC20PermitMock } from "./mocks/ERC20PermitMock.sol";
+import { LimitSwap } from "../../contracts/instructions/limit/LimitSwap.sol";
+import { StaticBalances } from "../../contracts/instructions/limit/StaticBalances.sol";
+
+import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
+
+import { TakerTraitsLib } from "../../contracts/libs/traits/TakerTraits.sol";
+
+import { OpcodesDebug } from "../../contracts/opcodes/OpcodesDebug.sol";
+
+import { SwapVMRouter } from "../../contracts/routers/SwapVMRouter.sol";
+
 import { Permit2TestLib } from "./helpers/Permit2TestLib.sol";
 import { DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+
+import { ERC20PermitMock } from "./mocks/ERC20PermitMock.sol";
 
 contract PermitAndCallTest is Test, OpcodesDebug {
     bytes32 private constant PERMIT_TYPEHASH =

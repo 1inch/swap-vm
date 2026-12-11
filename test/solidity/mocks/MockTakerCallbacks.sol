@@ -4,10 +4,10 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
-import {ITakerCallbacks} from "../../../contracts/interfaces/ITakerCallbacks.sol";
-import {ISwapVM} from "../../../contracts/interfaces/ISwapVM.sol";
+import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
+import { ITakerCallbacks } from "../../../contracts/interfaces/ITakerCallbacks.sol";
 
 /// @notice Taker callbacks for SwapVM. Just save data used in callbacks.
 contract MockTakerCallbacks is ITakerCallbacks {

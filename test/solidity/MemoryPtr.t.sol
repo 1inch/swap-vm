@@ -4,9 +4,9 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test, stdError } from "forge-std/Test.sol";
+import { stdError, Test } from "forge-std/Test.sol";
 
-import { MemoryPtr, MemoryPtrLib } from "../../contracts/libs/MemoryPtr.sol";
+import { MemoryPtr, MemoryPtrLib } from "../../contracts/libs/utils/MemoryPtr.sol";
 
 /**
  * @title MemoryPtr

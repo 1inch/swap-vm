@@ -4,24 +4,26 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Context } from "../libs/VM.sol";
-import { Opcode } from "../libs/OpcodeList.sol";
+import { Deadline, Salt } from "../instructions/common/Controls.sol";
+import { Jump, JumpIfDirection } from "../instructions/common/Jumps.sol";
+import { PrivateOrder } from "../instructions/common/PrivateOrder.sol";
+import { RequireMinRate } from "../instructions/common/RequireMinRate.sol";
+import { ValidateSeriesEpoch, ValidateSeriesEpochExternal } from "../instructions/common/SeriesEpochManager.sol";
+import { OnlyTakerTokenBalanceGte, OnlyTakerTokenBalanceNonZero, OnlyTakerTokenSupplyShareGte, OnlyTxOriginTokenBalanceNonZero } from "../instructions/common/TokenValidators.sol";
+import { Whitelist } from "../instructions/common/Whitelist.sol";
+import { BaseFeeAdjuster } from "../instructions/limit/BaseFeeAdjuster.sol";
+import { FillGridAdjuster } from "../instructions/limit/FillGridAdjuster.sol";
+import { InvalidateBit, InvalidateBitExternal } from "../instructions/limit/InvalidateBit.sol";
+import { InvalidateTokenIn, InvalidateTokenInExternal, InvalidateTokenOut, InvalidateTokenOutExternal } from "../instructions/limit/InvalidateToken.sol";
+import { LimitSwap, LimitSwapFullAmount } from "../instructions/limit/LimitSwap.sol";
+import { OraclePriceAdjuster } from "../instructions/limit/OraclePriceAdjuster.sol";
+import { PiecewiseLinearSurcharge } from "../instructions/limit/PiecewiseLinearSurcharge.sol";
+import { StaticBalances } from "../instructions/limit/StaticBalances.sol";
+import { Extruction } from "../instructions/mixin/Extruction.sol";
+import { FeeProtocol } from "../instructions/mixin/FeeProtocol.sol";
+import { FeeProtocolSurplus } from "../instructions/mixin/FeeProtocolSurplus.sol";
 
-import { Deadline, Salt } from "../instructions/Controls.sol";
-import { Jump, JumpIfDirection } from "../instructions/Jumps.sol";
-import { OnlyTakerTokenBalanceNonZero, OnlyTakerTokenBalanceGte, OnlyTakerTokenSupplyShareGte, OnlyTxOriginTokenBalanceNonZero } from "../instructions/TokenValidators.sol";
-import { StaticBalances } from "../instructions/Balances.sol";
-import { InvalidateBit, InvalidateTokenIn, InvalidateTokenOut, InvalidateBitExternal, InvalidateTokenInExternal, InvalidateTokenOutExternal } from "../instructions/Invalidators.sol";
-import { LimitSwap, LimitSwapFullAmount } from "../instructions/LimitSwap.sol";
-import { RequireMinRate } from "../instructions/MinRate.sol";
-import { BaseFeeAdjuster } from "../instructions/BaseFeeAdjuster.sol";
-import { FillGridAdjuster } from "../instructions/FillGridAdjuster.sol";
-import { FeeProtocol, FeeProtocolSurplus } from "../instructions/FeeProtocol.sol";
-import { Extruction } from "../instructions/Extruction.sol";
-import { ValidateSeriesEpoch, ValidateSeriesEpochExternal } from "../instructions/SeriesEpochManager.sol";
-import { PrivateOrder, WhitelistCoequal } from "../instructions/Whitelist.sol";
-import { PiecewiseLinearSurcharge } from "../instructions/PiecewiseLinearSurcharge.sol";
-import { OraclePriceAdjuster } from "../instructions/OraclePriceAdjuster.sol";
+import { Context } from "../libs/vm/VM.sol";
 
 contract LimitOpcodes is
     InvalidateBitExternal,
@@ -55,7 +57,7 @@ contract LimitOpcodes is
         else if (opcode == FillGridAdjuster.opcode.asU8()) FillGridAdjuster.exec(ctx, args);
         else if (opcode == FeeProtocol.opcode.asU8()) FeeProtocol.exec(ctx, args);
         else if (opcode == FeeProtocolSurplus.opcode.asU8()) FeeProtocolSurplus.exec(ctx, args);
-        else if (opcode == WhitelistCoequal.opcode.asU8()) WhitelistCoequal.exec(ctx, args);
+        else if (opcode == Whitelist.opcode.asU8()) Whitelist.exec(ctx, args);
         else if (opcode == RequireMinRate.opcode.asU8()) RequireMinRate.exec(ctx, args);
         else if (opcode == Extruction.opcode.asU8()) Extruction.exec(ctx, args);
         else revert UnknownOpcode(opcode);

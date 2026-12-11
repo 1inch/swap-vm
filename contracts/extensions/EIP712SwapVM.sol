@@ -8,7 +8,8 @@ import { IERC5267 } from "@openzeppelin/contracts/interfaces/IERC5267.sol";
 import { MessageHashUtils } from "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 
 import { ISwapVM } from "../interfaces/ISwapVM.sol";
-import { MakerTraits } from "../libs/MakerTraits.sol";
+
+import { MakerTraits } from "../libs/traits/MakerTraits.sol";
 
 /// @title EIP712SwapVM
 /// @notice Allows third-party contract to get SwapVM order hashed without external call

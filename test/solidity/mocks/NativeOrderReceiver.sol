@@ -6,8 +6,8 @@ pragma solidity ^0.8.27;
 
 import { IERC20 } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
 
-import { NativeOrderEscrow } from "../../../contracts/extensions/nativeorder/NativeOrderEscrow.sol";
-import { NativeOrder } from "../../../contracts/extensions/nativeorder/NativeOrderLib.sol";
+import { NativeOrderEscrow } from "../../../contracts/extensions/native-order/NativeOrderEscrow.sol";
+import { NativeOrder } from "../../../contracts/extensions/native-order/NativeOrderLib.sol";
 
 /// @dev Maker/resolver fixture exercising ETH failure and callback paths.
 contract NativeOrderReceiver {
