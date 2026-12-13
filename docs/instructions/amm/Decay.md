@@ -46,6 +46,8 @@ The maker fee opcode (`FeeFlatIn`) should come after `Decay` to decay reinvested
 
 ### Limitations
 
+The swap volume to decay is limited to `uint112`. Swaps resulting in decaying amounts that exceed the limitation would revert.
+
 `Decay` does not prevent an earlier swap in the same direction from moving the price against the user. The user still needs to set a threshold amount that reflects the slippage they are willing to accept.
 
 `Decay` relies on arbitrageurs competing for backward swaps. If no one trades during the decay period, whether because the position goes unmonitored or because trades are censored, the resistance can expire and leave the full arbitrage opportunity available.
