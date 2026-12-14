@@ -29,15 +29,18 @@ import { XYCConcentrateSwap } from "../../../contracts/instructions/XYCConcentra
 import { Decay } from "../../../contracts/instructions/Decay.sol";
 import { DutchAuction } from "../../../contracts/instructions/DutchAuction.sol";
 import { OraclePriceAdjuster } from "../../../contracts/instructions/OraclePriceAdjuster.sol";
+import { Extruction } from "../../../contracts/instructions/Extruction.sol";
 import { dynamic } from "../utils/Dynamic.sol";
 import { PriceOracleMock } from "../mocks/PriceOracleMock.sol";
+import { MockExtruction } from "../mocks/MockExtruction.sol";
 
 /// @title OpcodeGas
 /// @notice Per-opcode gas on prod `SwapVMRouter`.
 /// @dev Just is StaticBalances + LimitSwap — a 1:1 fill used as the baseline.
-///      Each opcode is appended to Just. Snapshot = lastCall(Just+op) − lastCall(Just)
-///      + 4/16 of that opcode's encoding (not ABI padding of `order.data`).
-///      First Just call warms slots so the subtracted baseline is hot.
+///   Each opcode is appended to Just. Snapshot = lastCall(Just+op) − lastCall(Just)
+///   + 4/16 of that opcode's encoding (not ABI padding of `order.data`).
+///   First Just call warms slots so the subtracted baseline is hot.
+///   Extruction calls `MockExtruction`, which returns the registers unchanged.
 contract OpcodeGas is Test {
     uint256 constant AMOUNT = 1e18;
     uint256 constant MAKER_PK = 0x1234;
@@ -46,6 +49,7 @@ contract OpcodeGas is Test {
     TokenMock internal tokenA;
     TokenMock internal tokenB;
     PriceOracleMock[2] internal oracles;
+    MockExtruction internal extruction;
 
     address internal maker;
     address internal taker;
@@ -63,6 +67,7 @@ contract OpcodeGas is Test {
 
         oracles[0] = new PriceOracleMock(1e8, block.timestamp);
         oracles[1] = new PriceOracleMock(2e8, block.timestamp);
+        extruction = new MockExtruction();
 
         tokenA.mint(maker, 1e30);
         tokenB.mint(maker, 1e30);
@@ -139,6 +144,7 @@ contract OpcodeGas is Test {
         _snapshot("FillGridAdjusterBalanceIn_eOut", FillGridAdjuster.build(true, dynamic([uint24(0e7), 0.2e7, 0.4e7, 0.6e7, 0.8e7]), dynamic([uint24(0.1e7), 0.09e7, 0.07e7, 0.05e7, 0.02e7])), AMOUNT / 9, false);
         _snapshot("FillGridAdjusterBalanceOut_eOut", FillGridAdjuster.build(false, dynamic([uint24(0e7), 0.2e7, 0.4e7, 0.6e7, 0.8e7]), dynamic([uint24(0.1e7), 0.09e7, 0.07e7, 0.05e7, 0.02e7])), AMOUNT / 9, false);
         _snapshot("ValidateSeriesEpoch", ValidateSeriesEpoch.build(10, 0));
+        _snapshot("Extruction", Extruction.build(address(extruction), ""));
     }
 
     function _feed(bool isDenominator) private view returns (OraclePriceAdjuster.Feed[] memory feeds) {
