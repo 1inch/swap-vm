@@ -86,6 +86,7 @@ contract BestRouteSelector is OpcodesDebug {
                     nextPC: 0,  // Start from beginning of strategy
                     programPtr: CalldataPtrLib.from(strategy),
                     takerArgsPtr: CalldataPtrLib.from(takerData),
+                    eip712DomainSeparator: bytes32(0),
                     dispatch: _runOpcode
                 }),
                 query: query,

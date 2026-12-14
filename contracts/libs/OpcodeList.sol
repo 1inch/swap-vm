@@ -63,7 +63,7 @@ enum Opcode {
     /* 27 */ _27,
     /* 28 */ _28,
     /* 29 */ _29,
-    /* 2a */ _2a,
+    /* 2a */ Exclusive, // todo - think about opcode position
     /* 2b */ PrivateOrder,
     /* 2c */ WhitelistCoequal,
     /* 2d */ WhitelistSequential,

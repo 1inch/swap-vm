@@ -5,6 +5,7 @@ pragma solidity ^0.8.27;
 /// @custom:copyright © 2025 Degensoft Ltd
 
 import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
+import { MessageHashUtils } from "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 
 import { CalldataCut } from "@1inch/solidity-utils/contracts/libraries/CalldataCut.sol";
 import { CalldataPtr, CalldataPtrLib } from "@1inch/solidity-utils/contracts/libraries/CalldataPtr.sol";
@@ -23,6 +24,7 @@ struct VM {
     uint256 nextPC;
     CalldataPtr programPtr; // Use ContextLib.program()
     CalldataPtr takerArgsPtr; // Use ContextLib.takerArgs()
+    bytes32 eip712DomainSeparator; // Use ContextLib.hashTypedData()
     function(Context memory, uint256, bytes calldata) internal dispatch;
 }
 
@@ -117,6 +119,10 @@ library ContextLib {
         length = Math.min(length, data.length);
         ctx.vm.takerArgsPtr = CalldataPtrLib.from(data.slice(length));
         return data.trim(length);
+    }
+
+    function hashTypedData(Context memory ctx, bytes32 structHash) internal pure returns(bytes32) {
+        return MessageHashUtils.toTypedDataHash(ctx.vm.eip712DomainSeparator, structHash);
     }
 
     /// @notice Execute program instructions sequentially
