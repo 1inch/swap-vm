@@ -4,17 +4,22 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 
+import { Test } from "forge-std/Test.sol";
+
+import { Deadline, Salt } from "../../../contracts/instructions/common/Controls.sol";
+import { InvalidateBit } from "../../../contracts/instructions/limit/InvalidateBit.sol";
+import { InvalidateTokenIn } from "../../../contracts/instructions/limit/InvalidateToken.sol";
+import { LimitSwap } from "../../../contracts/instructions/limit/LimitSwap.sol";
+import { StaticBalances } from "../../../contracts/instructions/limit/StaticBalances.sol";
+
 import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
-import { LimitSwapVMRouter, DeployCode } from "../helpers/SwapVMTestSetup.sol";
-import { MakerTraitsLib } from "../../../contracts/libs/MakerTraits.sol";
-import { TakerTraitsLib } from "../../../contracts/libs/TakerTraits.sol";
-import { StaticBalances } from "../../../contracts/instructions/Balances.sol";
-import { LimitSwap } from "../../../contracts/instructions/LimitSwap.sol";
-import { Salt, Deadline } from "../../../contracts/instructions/Controls.sol";
-import { InvalidateTokenIn, InvalidateBit } from "../../../contracts/instructions/Invalidators.sol";
+
+import { MakerTraitsLib } from "../../../contracts/libs/traits/MakerTraits.sol";
+import { TakerTraitsLib } from "../../../contracts/libs/traits/TakerTraits.sol";
+
+import { DeployCode, LimitSwapVMRouter } from "../helpers/SwapVMTestSetup.sol";
 
 /// @title LimitRouterGas
 /// @notice Limit-order gas benchmarks.

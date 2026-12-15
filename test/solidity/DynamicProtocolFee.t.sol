@@ -4,24 +4,24 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 
-import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
+import { Test } from "forge-std/Test.sol";
 
-import { dynamic } from "./utils/Dynamic.sol";
+import { DynamicBalances } from "../../contracts/instructions/amm/DynamicBalances.sol";
+import { XYCSwap } from "../../contracts/instructions/amm/XYCSwap.sol";
+import { FeeFlatIn } from "../../contracts/instructions/mixin/FeeFlatIn.sol";
+import { FeeFlatOut } from "../../contracts/instructions/mixin/FeeFlatOut.sol";
+import { FeeProtocol } from "../../contracts/instructions/mixin/FeeProtocol.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouterDebug, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
-import { StaticBalances, DynamicBalances } from "../../contracts/instructions/Balances.sol";
-import { XYCSwap } from "../../contracts/instructions/XYCSwap.sol";
-import { FeeFlatIn, FeeFlatOut } from "../../contracts/instructions/FeeFlat.sol";
-import { FeeBuilders } from "./utils/FeeBuilders.sol";
-import { FeeProtocol } from "../../contracts/instructions/FeeProtocol.sol";
 
-import { ProtocolFeeProviderMock } from "./mocks/ProtocolFeeProviderMock.sol";
+import { DeployCode, SwapVMRouterDebug, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+
 import { InvalidProtocolFeeProviderMock } from "./mocks/InvalidProtocolFeeProviderMock.sol";
+import { ProtocolFeeProviderMock } from "./mocks/ProtocolFeeProviderMock.sol";
 
+import { FeeBuilders } from "./utils/FeeBuilders.sol";
 
 uint256 constant ONE = 1e18;
 uint256 constant BPS = 1e7;

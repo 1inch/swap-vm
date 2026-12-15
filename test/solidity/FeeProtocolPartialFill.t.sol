@@ -4,15 +4,19 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 
+import { Test } from "forge-std/Test.sol";
+
+import { PatchSwapRegisters } from "../../contracts/instructions/common/Debug.sol";
+import { FeeProtocol } from "../../contracts/instructions/mixin/FeeProtocol.sol";
+
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouterDebug, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
-import { SwapRegisters } from "../../contracts/libs/VM.sol";
-import { TakerTraitsLib } from "../../contracts/libs/TakerTraits.sol";
-import { PatchSwapRegisters } from "../../contracts/instructions/Debug.sol";
-import { FeeProtocol } from "../../contracts/instructions/FeeProtocol.sol";
+
+import { TakerTraitsLib } from "../../contracts/libs/traits/TakerTraits.sol";
+import { SwapRegisters } from "../../contracts/libs/vm/VM.sol";
+
+import { DeployCode, SwapVMRouterDebug, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
 
 contract FeeProtocolPartialFillTest is Test {
     SwapVMRouterDebug public swapVM;

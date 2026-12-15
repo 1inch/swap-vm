@@ -5,7 +5,8 @@ pragma solidity ^0.8.27;
 /// @custom:copyright © 2026 Degensoft Ltd
 
 import { IExtruction } from "../../../contracts/instructions/interfaces/IExtruction.sol";
-import { SwapQuery, SwapRegisters } from "../../../contracts/libs/VM.sol";
+
+import { SwapQuery, SwapRegisters } from "../../../contracts/libs/vm/VM.sol";
 
 /// @notice Mock Extruction implementation
 contract MockExtruction is IExtruction {

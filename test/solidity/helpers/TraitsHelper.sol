@@ -5,8 +5,9 @@ pragma solidity ^0.8.27;
 /// @custom:copyright © 2026 Degensoft Ltd
 
 import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
-import { MakerTraitsLib } from "../../../contracts/libs/MakerTraits.sol";
-import { TakerTraitsLib } from "../../../contracts/libs/TakerTraits.sol";
+
+import { MakerTraitsLib } from "../../../contracts/libs/traits/MakerTraits.sol";
+import { TakerTraitsLib } from "../../../contracts/libs/traits/TakerTraits.sol";
 
 /// @dev Deployed via `DeployCode.TraitsHelper()`. Tests must not import this file.
 contract TraitsHelper {

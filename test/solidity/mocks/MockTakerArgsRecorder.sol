@@ -5,7 +5,8 @@ pragma solidity ^0.8.27;
 /// @custom:copyright © 2025 Degensoft Ltd
 
 import { IExtruction } from "../../../contracts/instructions/interfaces/IExtruction.sol";
-import { SwapQuery, SwapRegisters } from "../../../contracts/libs/VM.sol";
+
+import { SwapQuery, SwapRegisters } from "../../../contracts/libs/vm/VM.sol";
 
 /// @notice Extruction target that records the taker instruction arguments it receives
 contract MockTakerArgsRecorder is IExtruction {

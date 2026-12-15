@@ -4,24 +4,29 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
-import { IERC20 } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
 import { IWETH } from "@1inch/solidity-utils/contracts/interfaces/IWETH.sol";
+import { IERC20 } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 
-import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
-import { LimitSwapVMRouter, DeployCode } from "../helpers/SwapVMTestSetup.sol";
-import { MakerTraitsLib } from "../../../contracts/libs/MakerTraits.sol";
-import { TakerTraitsLib } from "../../../contracts/libs/TakerTraits.sol";
-import { StaticBalances } from "../../../contracts/instructions/Balances.sol";
-import { LimitSwap } from "../../../contracts/instructions/LimitSwap.sol";
-import { Deadline } from "../../../contracts/instructions/Controls.sol";
-import { InvalidateTokenOut } from "../../../contracts/instructions/Invalidators.sol";
-import { WETHMock } from "../mocks/WETHMock.sol";
+import { Test } from "forge-std/Test.sol";
 
-import { NativeOrder, NativeOrderLib } from "../../../contracts/extensions/nativeorder/NativeOrderLib.sol";
-import { NativeOrderEscrow } from "../../../contracts/extensions/nativeorder/NativeOrderEscrow.sol";
-import { NativeOrderFactory } from "../../../contracts/extensions/nativeorder/NativeOrderFactory.sol";
+import { NativeOrderEscrow } from "../../../contracts/extensions/native-order/NativeOrderEscrow.sol";
+import { NativeOrderFactory } from "../../../contracts/extensions/native-order/NativeOrderFactory.sol";
+import { NativeOrder, NativeOrderLib } from "../../../contracts/extensions/native-order/NativeOrderLib.sol";
+
+import { Deadline } from "../../../contracts/instructions/common/Controls.sol";
+import { InvalidateTokenOut } from "../../../contracts/instructions/limit/InvalidateToken.sol";
+import { LimitSwap } from "../../../contracts/instructions/limit/LimitSwap.sol";
+import { StaticBalances } from "../../../contracts/instructions/limit/StaticBalances.sol";
+
+import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
+
+import { MakerTraitsLib } from "../../../contracts/libs/traits/MakerTraits.sol";
+import { TakerTraitsLib } from "../../../contracts/libs/traits/TakerTraits.sol";
+
+import { DeployCode, LimitSwapVMRouter } from "../helpers/SwapVMTestSetup.sol";
+
+import { WETHMock } from "../mocks/WETHMock.sol";
 
 /// @title NativeOrderGas
 /// @notice Native ETH order (escrow clone) gas benchmarks: lifecycle calls of the escrow flow, plus the same

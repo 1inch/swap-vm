@@ -4,18 +4,22 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
-import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
-
 import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
 
-import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
-import { MakerTraitsLib } from "../../contracts/libs/MakerTraits.sol";
-import { InvalidateTokenOut, InvalidateTokenIn, InvalidateBit } from "../../contracts/instructions/Invalidators.sol";
-import { StaticBalances, DynamicBalances } from "../../contracts/instructions/Balances.sol";
-import { LimitSwap } from "../../contracts/instructions/LimitSwap.sol";
+import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 
+import { Test } from "forge-std/Test.sol";
+
+import { InvalidateBit } from "../../contracts/instructions/limit/InvalidateBit.sol";
+import { InvalidateTokenIn, InvalidateTokenOut } from "../../contracts/instructions/limit/InvalidateToken.sol";
+import { LimitSwap } from "../../contracts/instructions/limit/LimitSwap.sol";
+import { StaticBalances } from "../../contracts/instructions/limit/StaticBalances.sol";
+
+import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
+
+import { MakerTraitsLib } from "../../contracts/libs/traits/MakerTraits.sol";
+
+import { DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
 
 /**
  * @title Invalidators

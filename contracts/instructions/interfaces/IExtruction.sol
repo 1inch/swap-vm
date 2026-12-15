@@ -4,7 +4,7 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { SwapQuery, SwapRegisters } from "../../libs/VM.sol";
+import { SwapQuery, SwapRegisters } from "../../libs/vm/VM.sol";
 
 interface IExtruction {
     function extruction(

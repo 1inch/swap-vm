@@ -7,14 +7,13 @@ pragma solidity ^0.8.27;
 // NOTE: There's currently a compilation issue with the @1inch/aqua dependency
 // having incorrect documentation tags. This needs to be fixed in the Aqua package.
 
-import { Test } from "forge-std/Test.sol";
-import { console } from "forge-std/console.sol";
-import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
 import { IERC20Metadata } from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 
+import { Test } from "forge-std/Test.sol";
+
 import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
+
 import { SwapVMRouter } from "../helpers/SwapVMTestSetup.sol";
-import { ExactInOutSymmetry } from "./ExactInOutSymmetry.t.sol";
 
 /**
  * @title CoreInvariants
