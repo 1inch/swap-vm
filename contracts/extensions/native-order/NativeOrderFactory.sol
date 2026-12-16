@@ -35,11 +35,10 @@ contract NativeOrderFactory is EIP712SwapVM, Rescuable {
         IMPLEMENTATION = address(new NativeOrderEscrow(swapVM, weth, accessToken, cancelGasRefund, cancelRewardLimit, cancelDelay));
     }
 
-    /// @dev Assume the order includes Deadline.build(expiration) and that its sell token is WETH
+    /// @dev The order is a signed order of the escrow: its program starts with SimpleSettle to the seller as the
+    ///   receiver and without Permit2, as the escrow signs through ERC-1271 and pays WETH by `transferFrom`, and its sell
+    ///   token is WETH. The factory sees only `dataHash` and cannot check that, the maker builds the order so
     function create(MakerTraits traits, bytes32 dataHash, uint40 expiration) external payable returns (address escrow) {
-        address receiver = traits.receiver(address(0));
-        require(receiver != address(0) && receiver != address(this), OrderReceiverShouldBeValid(receiver));
-        require(!traits.useAquaInsteadOfSignature() && !traits.usePermit2(), NativeOrderUnsupportedFeatures());
         require(expiration > block.timestamp, ExpirationInPast());
 
         NativeOrder memory nativeOrder = NativeOrderLib.encode(msg.sender, traits, dataHash, expiration);

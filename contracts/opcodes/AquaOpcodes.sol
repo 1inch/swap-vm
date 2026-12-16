@@ -4,6 +4,10 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
+import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
+
+import { IWETH } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
+
 import { Decay, DecayExternal } from "../instructions/amm/Decay.sol";
 import { DynamicBalances, DynamicBalancesExternal } from "../instructions/amm/DynamicBalances.sol";
 import { PeggedSwap } from "../instructions/amm/PeggedSwap.sol";
@@ -17,15 +21,36 @@ import { ValidateSeriesEpoch, ValidateSeriesEpochExternal } from "../instruction
 import { Extruction } from "../instructions/mixin/Extruction.sol";
 import { FeeFlatIn } from "../instructions/mixin/FeeFlatIn.sol";
 import { FeeProtocol } from "../instructions/mixin/FeeProtocol.sol";
+import { AquaSettle } from "../instructions/settle/AquaSettle.sol";
 
 import { Context } from "../libs/vm/VM.sol";
 
-contract AquaOpcodes is
+abstract contract AquaOpcodes is
     DynamicBalancesExternal,
     DecayExternal,
     ValidateSeriesEpochExternal
 {
     error UnknownOpcode(uint256 opcode);
+    error UnknownSettlement(uint256 opcode);
+
+    /// @notice Aqua, where Aqua makers keep their strategies' balances
+    IAqua public immutable AQUA;
+    /// @notice WETH, AquaSettle pays and unwraps native coin through it
+    IWETH public immutable WETH;
+
+    /// @param aqua Address of Aqua, AquaSettle settles through it
+    /// @param weth Address of WETH, AquaSettle pays and unwraps native coin through it
+    constructor(address aqua, address weth) {
+        AQUA = IAqua(aqua);
+        WETH = IWETH(weth);
+    }
+
+    /// @notice Settlement dispatcher, for the settlement the program starts with
+    function _runSettlement(Context memory ctx) internal {
+        (uint256 opcode, bytes calldata args) = ctx.settlement();
+        if (opcode == AquaSettle.opcode.asU8()) AquaSettle.exec(ctx, args, AQUA, address(WETH));
+        else revert UnknownSettlement(opcode);
+    }
 
     /// @notice Opcode direct dispatcher
     function _runOpcode(Context memory ctx, uint256 opcode, bytes calldata args) internal virtual {

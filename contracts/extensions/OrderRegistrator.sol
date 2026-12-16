@@ -4,14 +4,9 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
-
-import { ECDSA } from "@1inch/solidity-utils/contracts/libraries/ECDSA.sol";
-
 import { ISwapVM } from "../interfaces/ISwapVM.sol";
 
 import { StorageSlots } from "../libs/StorageSlots.sol";
-import { MakerTraits, MakerTraitsLib } from "../libs/traits/MakerTraits.sol";
 
 library OrderRegistratorLib {
     /// @dev Order already known
@@ -47,39 +42,24 @@ library OrderRegistratorLib {
 }
 
 abstract contract OrderRegistrator {
-    using ECDSA for address;
-    using MakerTraitsLib for MakerTraits;
-
     /// @dev Emitted when an order is registered.
     event OrderRegistered(ISwapVM.Order order, bytes signature);
-
-    /// @dev Signature verification failed for the order
-    error BadSignature(address maker, bytes32 orderHash, bytes signature);
-
-    IAqua private immutable AQUA;
-
-    constructor(address aqua) {
-        AQUA = IAqua(aqua);
-    }
 
     function announcedAt(bytes32 orderHash) external view returns (uint256) {
         OrderRegistratorLib.Storage storage $ = OrderRegistratorLib.store();
         return $.announcedAt[orderHash];
     }
 
+    /// @notice Unique hash of an order, each router hashes the orders it settles
     function hash(ISwapVM.Order calldata) public virtual view returns (bytes32);
+
+    /// @dev Override in the router: reverts unless the maker authorized the order the way the router's orders are, by
+    ///   signature or by shipping the strategy to Aqua
+    function _authorizeOrder(ISwapVM.Order calldata order, bytes32 orderHash, bytes calldata signature) internal view virtual;
 
     function registerOrder(ISwapVM.Order calldata order, bytes calldata signature) external {
         bytes32 orderHash = hash(order);
-
-        // Strategy is created with aqua or signed by maker
-        if (order.traits.useAquaInsteadOfSignature()) {
-            (address tokenA, address tokenB) = order.traits.tokens(order.data);
-            AQUA.safeBalances(order.maker, address(this), orderHash, tokenA, tokenB);
-        } else {
-            require(order.maker.recoverOrIsValidSignature(orderHash, signature), BadSignature(order.maker, orderHash, signature));
-        }
-
+        _authorizeOrder(order, orderHash, signature);
         OrderRegistratorLib.announce(orderHash);
         emit OrderRegistered(order, signature);
     }

@@ -8,13 +8,15 @@ import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 
 import { Test } from "forge-std/Test.sol";
 
+import { DynamicBalances } from "../../contracts/instructions/amm/DynamicBalances.sol";
 import { Salt } from "../../contracts/instructions/common/Controls.sol";
-import { LimitSwap } from "../../contracts/instructions/limit/LimitSwap.sol";
+import { LimitSwap, LimitSwapFullAmount } from "../../contracts/instructions/limit/LimitSwap.sol";
 import { StaticBalances } from "../../contracts/instructions/limit/StaticBalances.sol";
 import { Extruction } from "../../contracts/instructions/mixin/Extruction.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
 
+import { SettleLib } from "../../contracts/libs/SettleLib.sol";
 import { MakerTraitsLib } from "../../contracts/libs/traits/MakerTraits.sol";
 import { TakerTraits, TakerTraitsLib } from "../../contracts/libs/traits/TakerTraits.sol";
 
@@ -37,8 +39,8 @@ contract TakerTraitsWrapper {
     ) {
         bytes calldata tail;
         (traits, tail) = TakerTraitsLib.parse(packed);
-        preIn = traits.preTransferInCallbackData(tail);
-        preOut = traits.preTransferOutCallbackData(tail);
+        preIn = SettleLib.takerHookData(traits.instructionsArgs(tail), SettleLib.PRE_TRANSFER_IN_CALLBACK);
+        preOut = SettleLib.takerHookData(traits.instructionsArgs(tail), SettleLib.PRE_TRANSFER_OUT_CALLBACK);
     }
 
     function parseUsePermit2(bytes calldata packed) external pure returns (bool) {

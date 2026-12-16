@@ -16,14 +16,14 @@ using OpcodeOps for Opcode global;
 /// @dev For new instructions take the next free `_Ix` slots of their family bank
 /// @dev The reserved bank (0xf0-0xff) is never allocated
 enum Opcode {
-    // 0x00-0x0f | Core control flow: halt, revert, jumps, extensions
+    // 0x00-0x0f | Core control flow: halt, revert, jumps, extensions; 0x05-0x0e are settlements, the first instruction of a program
     /* 00 */ Stop,
     /* 01 */ Revert,
     /* 02 */ Salt,
     /* 03 */ Jump,
     /* 04 */ Extruction,
-    /* 05 */ _05,
-    /* 06 */ _06,
+    /* 05 */ SimpleSettle,
+    /* 06 */ AquaSettle,
     /* 07 */ _07,
     /* 08 */ _08,
     /* 09 */ _09,
