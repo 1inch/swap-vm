@@ -4,7 +4,6 @@ pragma solidity 0.8.30;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Pausable } from "@openzeppelin/contracts/utils/Pausable.sol";
 import { CalldataPtrLib } from "@1inch/solidity-utils/contracts/libraries/CalldataPtr.sol";
 
 import { ISwapVM } from "./interfaces/ISwapVM.sol";
@@ -16,9 +15,10 @@ import { MakerTraitsLib } from "./libs/MakerTraits.sol";
 
 /// @title SwapVM
 /// @notice Virtual machine for executing programmable token swap strategies from bytecode
-/// @dev Abstract contract that must be inherited by routers defining instruction sets. The router brings everything
-///   around the swap: order hashing and authorization, the opcode set, admin (pausing included), native coin and permit support
-abstract contract SwapVM is Pausable {
+/// @dev Abstract contract that must be inherited by routers defining instruction sets. It has no external entry
+///   points: the router exposes `quote` and `swap` over `_quote` and `_swap` and brings everything around the swap:
+///   order hashing and authorization, the opcode set, admin (pausing included), native coin and permit support
+abstract contract SwapVM {
     /// @notice Emitted when a swap is successfully executed
     /// @param orderHash Unique identifier for the order
     /// @param maker Address of the liquidity provider
@@ -37,18 +37,13 @@ abstract contract SwapVM is Pausable {
         uint256 amountOut
     );
 
-    /// @notice Cast contract to ISwapVM interface for view-only operations
-    /// @return Interface instance for static calls
-    function asView() external view returns (ISwapVM) {
-        return ISwapVM(address(this));
-    }
-
-    /// @dev Method can be executed in a static-call
-    function quote(
+    /// @dev Computes the swap amounts in a static context: the settlement moves nothing and the stateful instructions
+    ///   skip their writes. The router exposes it, meant to be called in a static call
+    function _quote(
         ISwapVM.Order calldata order,
         uint256 amount,
         bytes calldata takerTraitsAndData
-    ) external whenNotPaused returns (uint256 amountIn, uint256 amountOut, bytes32 orderHash) {
+    ) internal returns (uint256 amountIn, uint256 amountOut, bytes32 orderHash) {
         orderHash = hash(order);
         bytes calldata orderData = order.data;
 
@@ -94,11 +89,12 @@ abstract contract SwapVM is Pausable {
         (amountIn, amountOut) = (ctx.swap.amountIn, ctx.swap.amountOut);
     }
 
-    function swap(
+    /// @dev Executes the swap under the per-order reentrancy lock and emits `Swapped`; the router exposes it
+    function _swap(
         ISwapVM.Order calldata order,
         uint256 amount,
         bytes calldata takerTraitsAndData
-    ) external whenNotPaused payable returns (uint256 amountIn, uint256 amountOut, bytes32 orderHash) {
+    ) internal returns (uint256 amountIn, uint256 amountOut, bytes32 orderHash) {
         orderHash = hash(order);
         bytes calldata orderData = order.data;
         ReentrancyProtection.acquire(orderHash);

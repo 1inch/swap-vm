@@ -5,6 +5,7 @@ pragma solidity 0.8.30;
 /// @custom:copyright © 2025 Degensoft Ltd
 
 import { Simulator } from "@1inch/solidity-utils/contracts/mixins/Simulator.sol";
+import { Pausable } from "@openzeppelin/contracts/utils/Pausable.sol";
 import { EIP712 } from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import { Rescuable } from "@1inch/solidity-utils/contracts/mixins/Rescuable.sol";
 import { PermitAndCall } from "@1inch/solidity-utils/contracts/mixins/PermitAndCall.sol";
@@ -26,6 +27,7 @@ contract LimitSwapVMRouterDebug is
     PermitAndCall,
     OnlyWethReceiver,
     OrderRegistrator,
+    Pausable,
     SwapVM,
     LimitOpcodesDebug
 {
@@ -53,6 +55,42 @@ contract LimitSwapVMRouterDebug is
     /// @notice Resume swap execution
     function unpause() external onlyOwner {
         _unpause();
+    }
+
+    /// @notice Cast contract to ISwapVM interface for view-only operations
+    /// @return Interface instance for static calls
+    function asView() external view returns (ISwapVM) {
+        return ISwapVM(address(this));
+    }
+
+    /// @notice Preview the swap amounts without moving funds, meant for a static call
+    /// @param order The maker's order
+    /// @param amount Input amount if the taker traits say exact in, output amount otherwise
+    /// @param takerTraitsAndData Packed taker traits and taker data
+    /// @return amountIn Computed input token amount
+    /// @return amountOut Computed output token amount
+    /// @return orderHash Hash of the order
+    function quote(
+        ISwapVM.Order calldata order,
+        uint256 amount,
+        bytes calldata takerTraitsAndData
+    ) external whenNotPaused returns (uint256 amountIn, uint256 amountOut, bytes32 orderHash) {
+        return _quote(order, amount, takerTraitsAndData);
+    }
+
+    /// @notice Execute a swap against the maker's order
+    /// @param order The maker's order
+    /// @param amount Input amount if the taker traits say exact in, output amount otherwise
+    /// @param takerTraitsAndData Packed taker traits and taker data
+    /// @return amountIn Computed input token amount
+    /// @return amountOut Computed output token amount
+    /// @return orderHash Hash of the order
+    function swap(
+        ISwapVM.Order calldata order,
+        uint256 amount,
+        bytes calldata takerTraitsAndData
+    ) external payable whenNotPaused returns (uint256 amountIn, uint256 amountOut, bytes32 orderHash) {
+        return _swap(order, amount, takerTraitsAndData);
     }
 
     /// @dev Dispatches an opcode to its handler for VM execution

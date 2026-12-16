@@ -1,10 +1,10 @@
 {
-  "swap_exactOut": "106302",
-  "swap_exactIn": "106255",
-  "referenceEoaSwap_exactOut": "107639",
-  "referenceEoaSwap_exactIn": "107592",
-  "quote_exactOut": "18338",
-  "quote_exactIn": "18291",
+  "swap_exactOut": "106241",
+  "swap_exactIn": "106194",
+  "referenceEoaSwap_exactOut": "107578",
+  "referenceEoaSwap_exactIn": "107531",
+  "quote_exactOut": "18275",
+  "quote_exactIn": "18228",
   "create": "137398",
   "cancelExpiredForReward": "60210",
   "cancel": "22573"
