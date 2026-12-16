@@ -4,41 +4,56 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+
+import { Test } from "forge-std/Test.sol";
+
+import { Decay } from "../../../contracts/instructions/amm/Decay.sol";
+import { DynamicBalances } from "../../../contracts/instructions/amm/DynamicBalances.sol";
+import { PeggedSwap } from "../../../contracts/instructions/amm/PeggedSwap.sol";
+import { XYCConcentrateSwap } from "../../../contracts/instructions/amm/XYCConcentrate.sol";
+import { XYCSwap } from "../../../contracts/instructions/amm/XYCSwap.sol";
+import { Deadline, Salt, Stop } from "../../../contracts/instructions/common/Controls.sol";
+import { Jump, JumpIfDirection, JumpIfTokenIn, JumpIfTokenOut } from "../../../contracts/instructions/common/Jumps.sol";
+import { PrivateOrder } from "../../../contracts/instructions/common/PrivateOrder.sol";
+import { RequireMinRate } from "../../../contracts/instructions/common/RequireMinRate.sol";
+import { OnlyTakerTokenBalanceGte, OnlyTakerTokenBalanceNonZero, OnlyTakerTokenSupplyShareGte, OnlyTxOriginTokenBalanceNonZero } from "../../../contracts/instructions/common/TokenValidators.sol";
+import { ValidateSeriesEpoch } from "../../../contracts/instructions/common/ValidateSeriesEpoch.sol";
+import { Whitelist } from "../../../contracts/instructions/common/Whitelist.sol";
+import { WhitelistSequential } from "../../../contracts/instructions/common/WhitelistSequential.sol";
+import { BaseFeeAdjuster } from "../../../contracts/instructions/limit/BaseFeeAdjuster.sol";
+import { DutchAuction } from "../../../contracts/instructions/limit/DutchAuction.sol";
+import { FillGridAdjuster } from "../../../contracts/instructions/limit/FillGridAdjuster.sol";
+import { InvalidateBit } from "../../../contracts/instructions/limit/InvalidateBit.sol";
+import { InvalidateTokenIn, InvalidateTokenOut } from "../../../contracts/instructions/limit/InvalidateToken.sol";
+import { LimitSwap, LimitSwapFullAmount } from "../../../contracts/instructions/limit/LimitSwap.sol";
+import { OraclePriceAdjuster } from "../../../contracts/instructions/limit/OraclePriceAdjuster.sol";
+import { PiecewiseLinearSurcharge } from "../../../contracts/instructions/limit/PiecewiseLinearSurcharge.sol";
+import { StaticBalances } from "../../../contracts/instructions/limit/StaticBalances.sol";
+import { Extruction } from "../../../contracts/instructions/mixin/Extruction.sol";
+import { FeeFlatIn } from "../../../contracts/instructions/mixin/FeeFlatIn.sol";
+import { FeeFlatOut } from "../../../contracts/instructions/mixin/FeeFlatOut.sol";
+import { SimpleSettle } from "../../../contracts/instructions/settle/SimpleSettle.sol";
+
 import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter, DeployCode } from "../helpers/SwapVMTestSetup.sol";
-import { MakerTraitsLib } from "../../../contracts/libs/MakerTraits.sol";
-import { TakerTraitsLib } from "../../../contracts/libs/TakerTraits.sol";
-import { StaticBalances, DynamicBalances } from "../../../contracts/instructions/Balances.sol";
-import { LimitSwap, LimitSwapFullAmount } from "../../../contracts/instructions/LimitSwap.sol";
-import { SimpleSettle } from "../../../contracts/instructions/SimpleSettle.sol";
-import { InvalidateTokenIn, InvalidateTokenOut, InvalidateBit } from "../../../contracts/instructions/Invalidators.sol";
-import { PrivateOrder, WhitelistCoequal, WhitelistSequential } from "../../../contracts/instructions/Whitelist.sol";
-import { ValidateSeriesEpoch } from "../../../contracts/instructions/SeriesEpochManager.sol";
-import { BaseFeeAdjuster } from "../../../contracts/instructions/BaseFeeAdjuster.sol";
-import { FillGridAdjuster } from "../../../contracts/instructions/FillGridAdjuster.sol";
-import { Stop, Deadline, Salt } from "../../../contracts/instructions/Controls.sol";
-import { Jump, JumpIfDirection, JumpIfTokenIn, JumpIfTokenOut } from "../../../contracts/instructions/Jumps.sol";
-import { OnlyTakerTokenBalanceNonZero, OnlyTakerTokenBalanceGte, OnlyTakerTokenSupplyShareGte, OnlyTxOriginTokenBalanceNonZero } from "../../../contracts/instructions/TokenValidators.sol";
-import { RequireMinRate } from "../../../contracts/instructions/MinRate.sol";
-import { FeeFlatIn, FeeFlatOut } from "../../../contracts/instructions/FeeFlat.sol";
-import { PiecewiseLinearSurcharge } from "../../../contracts/instructions/PiecewiseLinearSurcharge.sol";
-import { PeggedSwap } from "../../../contracts/instructions/PeggedSwap.sol";
-import { XYCSwap } from "../../../contracts/instructions/XYCSwap.sol";
-import { XYCConcentrateSwap } from "../../../contracts/instructions/XYCConcentrate.sol";
-import { Decay } from "../../../contracts/instructions/Decay.sol";
-import { DutchAuction } from "../../../contracts/instructions/DutchAuction.sol";
-import { OraclePriceAdjuster } from "../../../contracts/instructions/OraclePriceAdjuster.sol";
-import { dynamic } from "../utils/Dynamic.sol";
+
+import { MakerTraitsLib } from "../../../contracts/libs/traits/MakerTraits.sol";
+import { TakerTraitsLib } from "../../../contracts/libs/traits/TakerTraits.sol";
+
+import { DeployCode, SwapVMRouter } from "../helpers/SwapVMTestSetup.sol";
+
+import { MockExtruction } from "../mocks/MockExtruction.sol";
 import { PriceOracleMock } from "../mocks/PriceOracleMock.sol";
+
+import { dynamic } from "../utils/Dynamic.sol";
 
 /// @title OpcodeGas
 /// @notice Per-opcode gas on prod `SwapVMRouter`.
 /// @dev Just is StaticBalances + LimitSwap — a 1:1 fill used as the baseline.
-///      Each opcode is appended to Just. Snapshot = lastCall(Just+op) − lastCall(Just)
-///      + 4/16 of that opcode's encoding (not ABI padding of `order.data`).
-///      First Just call warms slots so the subtracted baseline is hot.
+///   Each opcode is appended to Just. Snapshot = lastCall(Just+op) − lastCall(Just)
+///   + 4/16 of that opcode's encoding (not ABI padding of `order.data`).
+///   First Just call warms slots so the subtracted baseline is hot.
+///   Extruction calls `MockExtruction`, which returns the registers unchanged.
 contract OpcodeGas is Test {
     uint256 constant AMOUNT = 1e18;
     uint256 constant MAKER_PK = 0x1234;
@@ -47,6 +62,7 @@ contract OpcodeGas is Test {
     TokenMock internal tokenA;
     TokenMock internal tokenB;
     PriceOracleMock[2] internal oracles;
+    MockExtruction internal extruction;
 
     address internal maker;
     address internal taker;
@@ -64,6 +80,7 @@ contract OpcodeGas is Test {
 
         oracles[0] = new PriceOracleMock(1e8, block.timestamp);
         oracles[1] = new PriceOracleMock(2e8, block.timestamp);
+        extruction = new MockExtruction();
 
         tokenA.mint(maker, 1e30);
         tokenB.mint(maker, 1e30);
@@ -102,7 +119,7 @@ contract OpcodeGas is Test {
         _snapshot("OnlyTakerTokenSupplyShareGte", OnlyTakerTokenSupplyShareGte.build(address(tokenA), 0));
         _snapshot("OnlyTxOriginTokenBalanceNonZero", OnlyTxOriginTokenBalanceNonZero.build(address(tokenA)));
         _snapshot("PrivateOrder", PrivateOrder.build(taker));
-        _snapshot("WhitelistCoequal", WhitelistCoequal.build(type(uint16).max, dynamic([taker])));
+        _snapshot("Whitelist", Whitelist.build(type(uint16).max, dynamic([taker])));
         _snapshot("WhitelistSequential", WhitelistSequential.build(uint40(block.timestamp), type(uint16).max, dynamic([taker]), dynamic([uint16(0)])));
         _snapshot("JumpIfDirection", JumpIfDirection.build(true, type(uint16).max));
         _snapshot("JumpIfTokenIn", JumpIfTokenIn.build(address(tokenA), type(uint16).max));
@@ -140,6 +157,7 @@ contract OpcodeGas is Test {
         _snapshot("FillGridAdjusterBalanceIn_eOut", FillGridAdjuster.build(true, dynamic([uint24(0e7), 0.2e7, 0.4e7, 0.6e7, 0.8e7]), dynamic([uint24(0.1e7), 0.09e7, 0.07e7, 0.05e7, 0.02e7])), AMOUNT / 9, false);
         _snapshot("FillGridAdjusterBalanceOut_eOut", FillGridAdjuster.build(false, dynamic([uint24(0e7), 0.2e7, 0.4e7, 0.6e7, 0.8e7]), dynamic([uint24(0.1e7), 0.09e7, 0.07e7, 0.05e7, 0.02e7])), AMOUNT / 9, false);
         _snapshot("ValidateSeriesEpoch", ValidateSeriesEpoch.build(10, 0));
+        _snapshot("Extruction", Extruction.build(address(extruction), ""));
     }
 
     function _feed(bool isDenominator) private view returns (OraclePriceAdjuster.Feed[] memory feeds) {

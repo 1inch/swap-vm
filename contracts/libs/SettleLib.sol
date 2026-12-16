@@ -5,14 +5,16 @@ pragma solidity ^0.8.27;
 /// @custom:copyright © 2026 Degensoft Ltd
 
 import { SafeCast } from "@openzeppelin/contracts/utils/math/SafeCast.sol";
-import { ECDSA } from "@1inch/solidity-utils/contracts/libraries/ECDSA.sol";
+
 import { CalldataCut } from "@1inch/solidity-utils/contracts/libraries/CalldataCut.sol";
 import { CalldataPtrLib } from "@1inch/solidity-utils/contracts/libraries/CalldataPtr.sol";
+import { ECDSA } from "@1inch/solidity-utils/contracts/libraries/ECDSA.sol";
 import { IWETH } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
 
 import { IMakerHooks } from "../interfaces/IMakerHooks.sol";
 import { ITakerCallbacks } from "../interfaces/ITakerCallbacks.sol";
-import { Context } from "./VM.sol";
+
+import { Context } from "./vm/VM.sol";
 
 /// @title SettleLib
 /// @notice What the settlements share: the maker hooks and the taker callbacks around their transfers, and native

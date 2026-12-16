@@ -4,8 +4,9 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Context } from "./VM.sol";
 import { OrderRegistratorLib } from "../extensions/OrderRegistrator.sol";
+
+import { Context } from "./vm/VM.sol";
 
 library Time {
     /// @dev High timestamp bit set -> treat timestamp as time since announceAt

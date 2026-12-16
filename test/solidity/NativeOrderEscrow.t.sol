@@ -4,27 +4,34 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
 import { Errors } from "@openzeppelin/contracts/utils/Errors.sol";
 import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
+
 import { IERC20, IWETH } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
-import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 import { EthReceiver } from "@1inch/solidity-utils/contracts/mixins/EthReceiver.sol";
+import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+
+import { Test } from "forge-std/Test.sol";
+
+import { NativeOrderEscrow } from "../../contracts/extensions/native-order/NativeOrderEscrow.sol";
+import { NativeOrderFactory } from "../../contracts/extensions/native-order/NativeOrderFactory.sol";
+import { NativeOrder, NativeOrderLib } from "../../contracts/extensions/native-order/NativeOrderLib.sol";
+import { OrderRegistrator } from "../../contracts/extensions/OrderRegistrator.sol";
+
+import { Deadline, Salt } from "../../contracts/instructions/common/Controls.sol";
+import { InvalidateTokenOut } from "../../contracts/instructions/limit/InvalidateToken.sol";
+import { LimitSwap } from "../../contracts/instructions/limit/LimitSwap.sol";
+import { StaticBalances } from "../../contracts/instructions/limit/StaticBalances.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { OrderRegistrator } from "../../contracts/extensions/OrderRegistrator.sol";
-import { MakerTraits, MakerTraitsLib } from "../../contracts/libs/MakerTraits.sol";
-import { StaticBalances } from "../../contracts/instructions/Balances.sol";
-import { LimitSwap } from "../../contracts/instructions/LimitSwap.sol";
-import { Deadline, Salt } from "../../contracts/instructions/Controls.sol";
-import { InvalidateTokenOut } from "../../contracts/instructions/Invalidators.sol";
-import { NativeOrder, NativeOrderLib } from "../../contracts/extensions/nativeorder/NativeOrderLib.sol";
-import { NativeOrderEscrow } from "../../contracts/extensions/nativeorder/NativeOrderEscrow.sol";
-import { NativeOrderFactory } from "../../contracts/extensions/nativeorder/NativeOrderFactory.sol";
-import { SwapVMRouter, TraitsHelper, DeployCode } from "./helpers/SwapVMTestSetup.sol";
-import { WETHMock } from "./mocks/WETHMock.sol";
+
+import { MakerTraits, MakerTraitsLib } from "../../contracts/libs/traits/MakerTraits.sol";
+
+import { DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+
 import { MockMakerHooks } from "./mocks/MockMakerHooks.sol";
 import { NativeOrderReceiver } from "./mocks/NativeOrderReceiver.sol";
+import { WETHMock } from "./mocks/WETHMock.sol";
 
 contract NativeOrderEscrowTest is Test {
     uint256 private constant WETH_AMOUNT = 1 ether;

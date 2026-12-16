@@ -7,24 +7,29 @@ pragma solidity ^0.8.27;
 import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
 
 import { IWETH } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
-import { Context } from "../libs/VM.sol";
-import { Opcode } from "../libs/OpcodeList.sol";
-import { AquaSettle } from "../instructions/AquaSettle.sol";
 
-import { Deadline, Salt } from "../instructions/Controls.sol";
-import { Jump, JumpIfDirection } from "../instructions/Jumps.sol";
-import { OnlyTakerTokenBalanceNonZero, OnlyTakerTokenBalanceGte, OnlyTakerTokenSupplyShareGte, OnlyTxOriginTokenBalanceNonZero } from "../instructions/TokenValidators.sol";
-import { XYCSwap } from "../instructions/XYCSwap.sol";
-import { DynamicBalances, DynamicBalancesExternal } from "../instructions/Balances.sol";
-import { RequireMinRate } from "../instructions/MinRate.sol";
-import { XYCConcentrateSwap } from "../instructions/XYCConcentrate.sol";
-import { Decay, DecayExternal } from "../instructions/Decay.sol";
-import { FeeFlatIn } from "../instructions/FeeFlat.sol";
-import { FeeProtocol } from "../instructions/FeeProtocol.sol";
-import { Extruction } from "../instructions/Extruction.sol";
-import { PeggedSwap } from "../instructions/PeggedSwap.sol";
+import { Decay, DecayExternal } from "../instructions/amm/Decay.sol";
+import { DynamicBalances, DynamicBalancesExternal } from "../instructions/amm/DynamicBalances.sol";
+import { PeggedSwap } from "../instructions/amm/PeggedSwap.sol";
+import { XYCConcentrateSwap } from "../instructions/amm/XYCConcentrate.sol";
+import { XYCSwap } from "../instructions/amm/XYCSwap.sol";
+import { Deadline, Salt } from "../instructions/common/Controls.sol";
+import { Jump, JumpIfDirection } from "../instructions/common/Jumps.sol";
+import { RequireMinRate } from "../instructions/common/RequireMinRate.sol";
+import { OnlyTakerTokenBalanceGte, OnlyTakerTokenBalanceNonZero, OnlyTakerTokenSupplyShareGte, OnlyTxOriginTokenBalanceNonZero } from "../instructions/common/TokenValidators.sol";
+import { ValidateSeriesEpoch, ValidateSeriesEpochExternal } from "../instructions/common/ValidateSeriesEpoch.sol";
+import { Extruction } from "../instructions/mixin/Extruction.sol";
+import { FeeFlatIn } from "../instructions/mixin/FeeFlatIn.sol";
+import { FeeProtocol } from "../instructions/mixin/FeeProtocol.sol";
+import { AquaSettle } from "../instructions/settle/AquaSettle.sol";
 
-abstract contract AquaOpcodes is DynamicBalancesExternal, DecayExternal {
+import { Context } from "../libs/vm/VM.sol";
+
+abstract contract AquaOpcodes is
+    DynamicBalancesExternal,
+    DecayExternal,
+    ValidateSeriesEpochExternal
+{
     error UnknownOpcode(uint256 opcode);
     error UnknownSettlement(uint256 opcode);
 
@@ -58,6 +63,7 @@ abstract contract AquaOpcodes is DynamicBalancesExternal, DecayExternal {
         else if (opcode == Jump.opcode.asU8()) Jump.exec(ctx, args);
         else if (opcode == JumpIfDirection.opcode.asU8()) JumpIfDirection.exec(ctx, args);
         else if (opcode == DynamicBalances.opcode.asU8()) DynamicBalances.exec(ctx, args);
+        else if (opcode == ValidateSeriesEpoch.opcode.asU8()) ValidateSeriesEpoch.exec(ctx, args);
         else if (opcode == XYCConcentrateSwap.opcode.asU8()) XYCConcentrateSwap.exec(ctx, args);
         else if (opcode == PeggedSwap.opcode.asU8()) PeggedSwap.exec(ctx, args);
         else if (opcode == XYCSwap.opcode.asU8()) XYCSwap.exec(ctx, args);

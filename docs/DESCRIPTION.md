@@ -296,7 +296,7 @@ Routers: **F** [`SwapVMRouter`](../contracts/routers/SwapVMRouter.sol) (`Opcodes
 | `JumpIfDirection` | F L A | `(bool aToB, uint16 pc)` | Jumps when the swap direction matches. |
 | `JumpIfTokenIn` / `JumpIfTokenOut` | F | `(address token, uint16 pc)` | Jumps when the token matches. |
 | `PrivateOrder` | F L | `(address taker)` | Reverts unless the taker matches (low 80 bits compared). |
-| `WhitelistCoequal` | F L | `(uint16 pc, address[] takers)` | A listed taker jumps to `pc`; others continue. |
+| `Whitelist` | F L | `(uint16 pc, address[] takers)` | A listed taker jumps to `pc`; others continue. |
 | `WhitelistSequential` | F | `(uint40 start, uint16 pc, address[] takers, uint16[] durations)` | Reverts before `start`. Taker `k` unlocks at `start + sum(durations[0..k))` and jumps; unlisted takers revert until all durations elapse, then continue. |
 | `OnlyTakerTokenBalanceNonZero` / `...Gte` | F L A | `(address token[, uint256 amount])` | Reverts unless the taker holds the token (NFT-compatible). |
 | `OnlyTakerTokenSupplyShareGte` | F L A | `(address token, uint64 share)` | Reverts unless `balance / totalSupply >= share`. |
@@ -456,7 +456,7 @@ Every feature is optional; the order of the ones present is fixed by the rules a
 ```text
 prefix: Deadline, Salt, PrivateOrder, Only*, ValidateSeriesEpoch   validation only, registers untouched
 StaticBalances
-WhitelistCoequal -> @whitelisted
+Whitelist -> @whitelisted
   OnlyTakerTokenBalanceNonZero       public branch: access token
   FeeProtocol(receivers)
   Jump -> @common
@@ -472,7 +472,7 @@ WhitelistCoequal -> @whitelisted
   LimitSwap | LimitSwapFullAmount
 ```
 
-Both branches end at `@common`, so each wrapper runs once whichever branch the taker takes. Forward targets are known only after the skipped section is written: build the jump with a placeholder and patch it (`WhitelistCoequal.patchNextPC`, `Jump.patchNextPC`), or compute the offsets from `sizeOf()`.
+Both branches end at `@common`, so each wrapper runs once whichever branch the taker takes. Forward targets are known only after the skipped section is written: build the jump with a placeholder and patch it (`Whitelist.patchNextPC`, `Jump.patchNextPC`), or compute the offsets from `sizeOf()`.
 
 ### Constant-product AMM with LP and protocol fees (F, A)
 
@@ -572,7 +572,7 @@ contract MyRouter is SwapVM, Opcodes {
 
 **Order registry.** `registerOrder(order, signature)` verifies the order (signature, or Aqua balances for the pair), records `announcedAt[orderHash]` once and emits `OrderRegistered` for indexers. Relative timestamps (`Time.RELATIVE_TIME_FLAG`) count from this moment; an unregistered order is pinned by its first swap.
 
-**Native ETH sell orders.** [`NativeOrderFactory`](../contracts/extensions/nativeorder/NativeOrderFactory.sol) deploys a deterministic CREATE2 escrow that wraps `msg.value` into WETH, approves the router and becomes the maker of a signature order validated through ERC-1271. The escrow address commits to the original maker, `traits`, `keccak256(data)` and `expiration`; the program must sell WETH, use an explicit receiver and disable Aqua and maker Permit2. Implicit hooks (defaulting the hook target to `order.maker`) are incompatible with native orders because `order.maker` is the escrow; always use explicit hook targets. ERC-1271 rejects fills from `expiration`, so add `Deadline.build(expiration)` if quotes must expire at the same time. `cancel` on the escrow is the primary cancellation method and returns the balance to the maker at any time (`cancelExpired` and `cancelExpiredForReward` let others do it after expiry); rewarded cancellation is capped by the factory's `cancelRewardLimit`. Manual external invalidation calls on the router (`invalidateBit*`, `invalidateTokenIn`, `invalidateTokenOut`, `seriesEpoch*`) are not applicable because they key storage by `msg.sender` while `order.maker` is the escrow. Cancellation does not revoke the allowance, so refunding the escrow before `expiration` makes the order fillable again.
+**Native ETH sell orders.** [`NativeOrderFactory`](../contracts/extensions/native-order/NativeOrderFactory.sol) deploys a deterministic CREATE2 escrow that wraps `msg.value` into WETH, approves the router and becomes the maker of a signature order validated through ERC-1271. The escrow address commits to the original maker, `traits`, `keccak256(data)` and `expiration`; the program must sell WETH, use an explicit receiver and disable Aqua and maker Permit2. Implicit hooks (defaulting the hook target to `order.maker`) are incompatible with native orders because `order.maker` is the escrow; always use explicit hook targets. ERC-1271 rejects fills from `expiration`, so add `Deadline.build(expiration)` if quotes must expire at the same time. `cancel` on the escrow is the primary cancellation method and returns the balance to the maker at any time (`cancelExpired` and `cancelExpiredForReward` let others do it after expiry); rewarded cancellation is capped by the factory's `cancelRewardLimit`. Manual external invalidation calls on the router (`invalidateBit*`, `invalidateTokenIn`, `invalidateTokenOut`, `seriesEpoch*`) are not applicable because they key storage by `msg.sender` while `order.maker` is the escrow. Cancellation does not revoke the allowance, so refunding the escrow before `expiration` makes the order fillable again.
 
 ## Cancellation
 

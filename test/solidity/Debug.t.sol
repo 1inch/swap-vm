@@ -4,17 +4,21 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
-import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
-
 import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
 
+import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+
+import { Test } from "forge-std/Test.sol";
+
+import { PatchSwapRegisters, PrintFee, PrintFreeMemoryPointer, PrintGasLeft, PrintSwapQuery, PrintSwapRegisters, PrintVM } from "../../contracts/instructions/common/Debug.sol";
+
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouterDebug, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
-import { TakerTraitsLib } from "../../contracts/libs/TakerTraits.sol";
-import { SwapRegisters } from "../../contracts/libs/VM.sol";
-import { PrintSwapRegisters, PrintSwapQuery, PrintVM, PrintFreeMemoryPointer, PrintGasLeft, PrintFee, PatchSwapRegisters } from "../../contracts/instructions/Debug.sol";
-import { FeeProtocol } from "../../contracts/instructions/FeeProtocol.sol";
+
+import { TakerTraitsLib } from "../../contracts/libs/traits/TakerTraits.sol";
+import { SwapRegisters } from "../../contracts/libs/vm/VM.sol";
+
+import { DeployCode, SwapVMRouterDebug, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+
 import { FeeBuilders } from "./utils/FeeBuilders.sol";
 
 contract DebugTest is Test {

@@ -4,7 +4,7 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { IMakerHooks } from "../../../contracts/interfaces/IMakerHooks.sol";
+
 
 /// @dev Mock that reverts on specific hooks for testing
 contract RevertingMakerHooks {

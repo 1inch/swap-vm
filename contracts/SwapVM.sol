@@ -7,11 +7,12 @@ pragma solidity 0.8.30;
 import { CalldataPtrLib } from "@1inch/solidity-utils/contracts/libraries/CalldataPtr.sol";
 
 import { ISwapVM } from "./interfaces/ISwapVM.sol";
-import { Context, VM, SwapRegisters, SwapQuery, ProtocolFee } from "./libs/VM.sol";
-import { TakerTraits, TakerTraitsLib } from "./libs/TakerTraits.sol";
+
 import { FeeMetaLib, FeeReceiverLib } from "./libs/ProtocolFee.sol";
 import { ReentrancyProtection } from "./libs/ReentrancyProtection.sol";
-import { MakerTraitsLib } from "./libs/MakerTraits.sol";
+import { MakerTraitsLib } from "./libs/traits/MakerTraits.sol";
+import { TakerTraits, TakerTraitsLib } from "./libs/traits/TakerTraits.sol";
+import { Context, ProtocolFee, SwapQuery, SwapRegisters, VM } from "./libs/vm/VM.sol";
 
 /// @title SwapVM
 /// @notice Virtual machine for executing programmable token swap strategies from bytecode

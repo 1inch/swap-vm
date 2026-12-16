@@ -4,20 +4,22 @@ pragma solidity 0.8.30;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Context } from "../libs/VM.sol";
-import { Simulator } from "@1inch/solidity-utils/contracts/mixins/Simulator.sol";
 import { Pausable } from "@openzeppelin/contracts/utils/Pausable.sol";
-import { EIP712 } from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
-import { Rescuable } from "@1inch/solidity-utils/contracts/mixins/Rescuable.sol";
-import { PermitAndCall } from "@1inch/solidity-utils/contracts/mixins/PermitAndCall.sol";
+
 import { OnlyWethReceiver } from "@1inch/solidity-utils/contracts/mixins/OnlyWethReceiver.sol";
+import { PermitAndCall } from "@1inch/solidity-utils/contracts/mixins/PermitAndCall.sol";
+import { Rescuable } from "@1inch/solidity-utils/contracts/mixins/Rescuable.sol";
+import { Simulator } from "@1inch/solidity-utils/contracts/mixins/Simulator.sol";
+
+import { OrderRegistrator } from "../extensions/OrderRegistrator.sol";
 
 import { ISwapVM } from "../interfaces/ISwapVM.sol";
-import { TakerTraits } from "../libs/TakerTraits.sol";
-import { SwapVM } from "../SwapVM.sol";
-import { MakerTraitsLib } from "../libs/MakerTraits.sol";
-import { OrderRegistrator } from "../extensions/OrderRegistrator.sol";
+
+import { MakerTraitsLib } from "../libs/traits/MakerTraits.sol";
+import { Context } from "../libs/vm/VM.sol";
+
 import { AquaOpcodes } from "../opcodes/AquaOpcodes.sol";
+import { SwapVM } from "../SwapVM.sol";
 
 /// @title AquaSwapVMRouter
 /// @notice Router with Aqua balance management and accounting instructions

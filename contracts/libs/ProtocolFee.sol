@@ -4,9 +4,9 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { ProtocolFee } from "./VM.sol";
+import { ProtocolFee } from "./vm/VM.sol";
 
-import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
+import { ProtocolFee } from "./vm/VM.sol";
 
 /// @notice Encoded fee receiver and fee percentages
 /// @dev Encoding: [address receiver, bytes6 _, uint24 surplusBps, uint24 feeBps]

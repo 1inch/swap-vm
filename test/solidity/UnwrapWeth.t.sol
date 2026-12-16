@@ -4,18 +4,20 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
-import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 import { EthReceiver } from "@1inch/solidity-utils/contracts/mixins/EthReceiver.sol";
-import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
+import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+
+import { Test } from "forge-std/Test.sol";
+
+import { DynamicBalances } from "../../contracts/instructions/amm/DynamicBalances.sol";
+import { XYCSwap } from "../../contracts/instructions/amm/XYCSwap.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
-import { StaticBalances, DynamicBalances } from "../../contracts/instructions/Balances.sol";
-import { XYCSwap } from "../../contracts/instructions/XYCSwap.sol";
+
+import { Permit2TestLib } from "./helpers/Permit2TestLib.sol";
+import { DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
 
 import { WETHMock } from "./mocks/WETHMock.sol";
-import { Permit2TestLib } from "./helpers/Permit2TestLib.sol";
 
 contract UnwrapWethTest is Test {
     SwapVMRouter public swapVM;
