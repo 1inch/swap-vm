@@ -16,7 +16,11 @@ import { InstructionBuilder } from "../libs/InstructionBuilder.sol";
 
 /// @notice Exclusive taker order execution with authority-signed amountIn and amountOut bounds
 /// @dev Encoding: [uint16 nextPC, bool sell, uint40 exclusivityDeadline, address authority]
-/// @dev Taker args (168 bytes): [uint64 nonce, uint256 quotedAmountIn, uint256 quotedAmountOut, uint256 takerAmount, bytes64 signature]
+/// @dev Taker args:
+///   - `0x00` (1 byte): no exclusive payload (only allowed when `block.timestamp > exclusivityDeadline`)
+///   - `0x01` + 173 bytes: [uint40 fillDeadline, uint64 nonce, uint256 quotedAmountIn, uint256 quotedAmountOut, uint256 takerAmount, bytes64 signature]
+///     Active while `block.timestamp <= fillDeadline` (even past `exclusivityDeadline`).
+///     If `block.timestamp > fillDeadline` and `block.timestamp > exclusivityDeadline`, the 173-byte payload is consumed and ignored, falling back to subsequent instructions.
 ///   For sell orders (`sell == true`), `balanceOut = quotedAmountOut` and `balanceIn = takerAmount >= quotedAmountIn`.
 ///   For buy orders (`sell == false`), `balanceIn = quotedAmountIn` and `balanceOut = takerAmount <= quotedAmountOut`.
 ///   Any `nonce != FULL_FILL_RESERVED_NONCE` is invalidated in the authority's bitmap to prevent replay attacks.
@@ -27,10 +31,12 @@ library Exclusive {
     using ECDSA for address;
 
     error ExclusiveInvalidTakerArgs();
+    error ExclusiveSignatureRequired();
+    error ExclusiveSignatureExpired();
     error ExclusiveAmountInWorseThanQuoted();
     error ExclusiveAmountOutWorseThanQuoted();
     error ExclusiveInvalidAuthoritySignature();
-    error ExclusiveNonceAlreadyUsed(address authority, uint64 nonce);
+    error ExclusiveFillReplayDetected();
 
     Opcode constant opcode = Opcode.Exclusive;
 
@@ -42,6 +48,7 @@ library Exclusive {
         "Exclusive("
             "bytes32 orderHash,"
             "address taker,"
+            "uint40 fillDeadline,"
             "uint64 nonce,"
             "uint256 amountIn,"
             "uint256 amountOut"
@@ -91,19 +98,33 @@ library Exclusive {
 
     function exec(Context memory ctx, bytes calldata args) internal {
         (uint16 nextPC, bool sell, uint40 exclusivityDeadline, address authority) = parse(args);
-        if (block.timestamp >= exclusivityDeadline) return; // run the rest of instructions
 
-        bytes calldata choppedData = ctx.tryChopTakerArgs(168);
-        require(choppedData.length == 168, ExclusiveInvalidTakerArgs());
+        bytes calldata exclusivityPrefix = ctx.tryChopTakerArgs(1);
+        uint8 hasExclusivityData = exclusivityPrefix.at(0).asU8();
+        require((exclusivityPrefix.length == 1) && (hasExclusivityData <= 1), ExclusiveInvalidTakerArgs());
 
-        uint64 nonce = choppedData.at(0).asU64();
-        uint256 quotedAmountIn = choppedData.at(8).asU256();
-        uint256 quotedAmountOut = choppedData.at(40).asU256();
-        uint256 takerAmount = choppedData.at(72).asU256();
-        bytes calldata authoritySig = choppedData.slice(104);
+        if (hasExclusivityData == 0) {
+            if (block.timestamp > exclusivityDeadline) return;
+            revert ExclusiveSignatureRequired(); /* signature is required inside exclusivity window */
+        }
+
+        bytes calldata choppedData = ctx.tryChopTakerArgs(173);
+        require(choppedData.length == 173, ExclusiveInvalidTakerArgs());
+
+        uint40 fillDeadline = choppedData.at(0).asU40();
+        if (block.timestamp > fillDeadline) {
+            if (block.timestamp > exclusivityDeadline) return;
+            revert ExclusiveSignatureExpired(); /* signature expired, but exclusivity window has not ended */
+        }
+
+        uint64 nonce = choppedData.at(5).asU64();
+        uint256 quotedAmountIn = choppedData.at(13).asU256();
+        uint256 quotedAmountOut = choppedData.at(45).asU256();
+        uint256 takerAmount = choppedData.at(77).asU256();
+        bytes calldata authoritySig = choppedData.slice(109);
 
         bytes32 structHash = ctx.hashTypedData(keccak256(abi.encode(
-            EXCLUSIVE_TYPEHASH, ctx.query.orderHash, ctx.query.taker, nonce, quotedAmountIn, quotedAmountOut
+            EXCLUSIVE_TYPEHASH, ctx.query.orderHash, ctx.query.taker, fillDeadline, nonce, quotedAmountIn, quotedAmountOut
         )));
         require(authority.recoverOrIsValidSignature(structHash, authoritySig), ExclusiveInvalidAuthoritySignature());
 
@@ -124,8 +145,9 @@ library Exclusive {
             Storage storage $ = store();
             (uint256 slot, uint256 bit) = bitmapPosition(nonce);
             uint256 bitmap = $.bitmap[authority][slot];
-            require(bitmap & bit == 0, ExclusiveNonceAlreadyUsed(authority, nonce));
+            require(bitmap & bit == 0, ExclusiveFillReplayDetected());
             if (!ctx.vm.isStaticContext) $.bitmap[authority][slot] = bitmap | bit;
         }
     }
 }
+
