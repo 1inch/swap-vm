@@ -4,6 +4,7 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
+import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
 import { CalldataCut } from "@1inch/solidity-utils/contracts/libraries/CalldataCut.sol";
 import { CalldataParse } from "@1inch/solidity-utils/contracts/libraries/CalldataParse.sol";
 import { ECDSA } from "@1inch/solidity-utils/contracts/libraries/ECDSA.sol";
@@ -16,19 +17,18 @@ import { InstructionBuilder } from "../libs/InstructionBuilder.sol";
 
 /// @notice Exclusive taker order execution with authority-signed amountIn and amountOut bounds
 /// @dev Encoding: [uint16 nextPC, bool sell, uint40 exclusivityDeadline, address authority]
-/// @dev Taker args:
-///   - `0x00` (1 byte): no exclusive payload (only allowed when `block.timestamp > exclusivityDeadline`)
-///   - `0x01` + 173 bytes: [uint40 fillDeadline, uint64 nonce, uint256 quotedAmountIn, uint256 quotedAmountOut, uint256 takerAmount, bytes64 signature]
-///     Active while `block.timestamp <= fillDeadline` (even past `exclusivityDeadline`).
-///     If `block.timestamp > fillDeadline` and `block.timestamp > exclusivityDeadline`, the 173-byte payload is consumed and ignored, falling back to subsequent instructions.
-///   For sell orders (`sell == true`), `balanceOut = quotedAmountOut` and `balanceIn = takerAmount >= quotedAmountIn`.
-///   For buy orders (`sell == false`), `balanceIn = quotedAmountIn` and `balanceOut = takerAmount <= quotedAmountOut`.
+/// @dev Taker args: Optional<[uint40 fillDeadline, uint64 nonce, uint256 quotedAmountIn, uint256 quotedAmountOut, uint256 takerAmount, bytes64 signature]>
+///   Leading byte is `0x00` for None (no payload) or `0x01` for Some (followed by 173 bytes).
+///   For sell orders (`sell == true`), `balanceOut` is preserved and `balanceIn = ceil(balanceOut * takerAmount / quotedAmountOut)` with `takerAmount >= quotedAmountIn`.
+///   For buy orders (`sell == false`), `balanceIn` is preserved and `balanceOut = floor(balanceIn * takerAmount / quotedAmountIn)` with `takerAmount <= quotedAmountOut`.
+///   After execution, the taker-specified swap side must match the exact quoted/taker amount (`isExactIn ? amountIn == (sell ? takerAmount : quotedAmountIn) : amountOut == (sell ? quotedAmountOut : takerAmount)`).
 ///   Any `nonce != FULL_FILL_RESERVED_NONCE` is invalidated in the authority's bitmap to prevent replay attacks.
 library Exclusive {
     using InstructionBuilder for MemoryPtr;
     using CalldataCut for bytes;
     using CalldataParse for bytes;
     using ECDSA for address;
+    using Math for uint256;
 
     error ExclusiveInvalidTakerArgs();
     error ExclusiveSignatureRequired();
@@ -36,6 +36,7 @@ library Exclusive {
     error ExclusiveAmountInWorseThanQuoted();
     error ExclusiveAmountOutWorseThanQuoted();
     error ExclusiveInvalidAuthoritySignature();
+    error ExclusiveFillAmountMismatch();
     error ExclusiveFillReplayDetected();
 
     Opcode constant opcode = Opcode.Exclusive;
@@ -82,6 +83,18 @@ library Exclusive {
         authority = args.at(8).asAddress();
     }
 
+    function parseTakerArgs(bytes calldata args) internal pure returns (
+        uint40 fillDeadline, uint64 nonce, uint256 quotedAmountIn, uint256 quotedAmountOut, 
+        uint256 takerAmount, bytes calldata authoritySig
+    ) {
+        fillDeadline = args.at(0).asU40();
+        nonce = args.at(5).asU64();
+        quotedAmountIn = args.at(13).asU256();
+        quotedAmountOut = args.at(45).asU256();
+        takerAmount = args.at(77).asU256();
+        authoritySig = args.slice(109);
+    }
+
     struct Storage {
         mapping(address authority => mapping(uint256 slotIndex => uint256)) bitmap;
     }
@@ -111,17 +124,13 @@ library Exclusive {
         bytes calldata choppedData = ctx.tryChopTakerArgs(173);
         require(choppedData.length == 173, ExclusiveInvalidTakerArgs());
 
-        uint40 fillDeadline = choppedData.at(0).asU40();
+        (uint40 fillDeadline, uint64 nonce, uint256 quotedAmountIn, uint256 quotedAmountOut,
+            uint256 takerAmount, bytes calldata authoritySig) = parseTakerArgs(choppedData);
+
         if (block.timestamp > fillDeadline) {
             if (block.timestamp > exclusivityDeadline) return;
             revert ExclusiveSignatureExpired(); /* signature expired, but exclusivity window has not ended */
         }
-
-        uint64 nonce = choppedData.at(5).asU64();
-        uint256 quotedAmountIn = choppedData.at(13).asU256();
-        uint256 quotedAmountOut = choppedData.at(45).asU256();
-        uint256 takerAmount = choppedData.at(77).asU256();
-        bytes calldata authoritySig = choppedData.slice(109);
 
         bytes32 structHash = ctx.hashTypedData(keccak256(abi.encode(
             EXCLUSIVE_TYPEHASH, ctx.query.orderHash, ctx.query.taker, fillDeadline, nonce, quotedAmountIn, quotedAmountOut
@@ -130,16 +139,17 @@ library Exclusive {
 
         if (sell) {
             require(takerAmount >= quotedAmountIn, ExclusiveAmountInWorseThanQuoted());
-            ctx.swap.balanceIn = takerAmount;
-            ctx.swap.balanceOut = quotedAmountOut;
+            ctx.swap.balanceIn = ctx.swap.balanceOut.mulDiv(takerAmount, quotedAmountOut, Math.Rounding.Ceil);
         } else {
             require(takerAmount <= quotedAmountOut, ExclusiveAmountOutWorseThanQuoted());
-            ctx.swap.balanceIn = quotedAmountIn;
-            ctx.swap.balanceOut = takerAmount;
+            ctx.swap.balanceOut = ctx.swap.balanceIn.mulDiv(takerAmount, quotedAmountIn);
         }
 
         ctx.setNextPC(nextPC);
-        ctx.runLoop();
+        (uint256 amountIn, uint256 amountOut) = ctx.runLoop();
+
+        if (ctx.query.isExactIn) require(amountIn == (sell ? takerAmount : quotedAmountIn), ExclusiveFillAmountMismatch());
+        else require(amountOut == (sell ? quotedAmountOut : takerAmount), ExclusiveFillAmountMismatch());
 
         if (nonce != FULL_FILL_RESERVED_NONCE) {
             Storage storage $ = store();
