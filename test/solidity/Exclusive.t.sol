@@ -85,13 +85,13 @@ contract ExclusiveTest is Test {
 
     /// @dev Builds the order with following scheme:
     /// StaticBalances -> FeeProtocolSurplus -> Whitelist(GOOD)
-    ///   /* false */ feeProtocolBad  -> Exclusive(TAIL) -> OnlyTakerTokenBalanceNonZero -> Jump(AUCT)
+    ///   /* false */ feeProtocolBad  -> Exclusive(EXCL) -> OnlyTakerTokenBalanceNonZero -> Jump(AUCT)
     /// GOOD:
-    ///   /* true  */ feeProtocolGood -> Exclusive(TAIL)
+    ///   /* true  */ feeProtocolGood -> Exclusive(EXCL)
     /// AUCT:
-    ///   PiecewiseLinearSurcharge
-    /// TAIL:
-    ///   RequireMinRate -> InvalidateToken -> LimitSwap
+    ///   PiecewiseLinearSurcharge -> RequireMinRate -> InvalidateToken -> LimitSwap -> Jump(0xffff)
+    /// EXCL:
+    ///   RequireMinRate -> InvalidateToken
     function _createOrder(bool sell) internal view returns (ISwapVM.Order memory) {
         address[] memory allowed = new address[](1);
         allowed[0] = whitelistedTaker;
@@ -103,28 +103,35 @@ contract ExclusiveTest is Test {
         bytes memory feeBad = _feeProtocol(sell, FEE_BAD_BPS, SURPLUS_BPS);
         bytes memory feeGood = _feeProtocol(sell, FEE_GOOD_BPS, SURPLUS_BPS);
         bytes memory accessCheck = OnlyTakerTokenBalanceNonZero.build(address(accessToken));
-        bytes memory auction = _auction(sell);
+        bytes memory invalidate = sell ? InvalidateTokenOut.build() : InvalidateTokenIn.build();
+        bytes memory minRate = RequireMinRate.build(1e18, 2e18);
+        bytes memory auction = bytes.concat(
+            _auction(sell),
+            minRate,
+            invalidate,
+            LimitSwap.build(address(tokenA), address(tokenB)),
+            Jump.build(type(uint16).max)
+        );
 
         uint16 goodPC = uint16(
             prefix.length + Whitelist.sizeOf(allowed.length)
                 + feeBad.length + Exclusive.sizeOf() + accessCheck.length + Jump.sizeOf()
         );
         uint16 auctPC = uint16(goodPC + feeGood.length + Exclusive.sizeOf());
-        uint16 tailPC = uint16(auctPC + auction.length);
+        uint16 exclPC = uint16(auctPC + auction.length);
 
         bytes memory program = bytes.concat(
             prefix,
             Whitelist.build(goodPC, allowed),
             feeBad,
-            Exclusive.build(tailPC, sell, exclusivityDeadline, authority),
+            Exclusive.build(exclPC, sell, address(tokenA), address(tokenB), exclusivityDeadline, authority),
             accessCheck,
             Jump.build(auctPC),
             feeGood,
-            Exclusive.build(tailPC, sell, exclusivityDeadline, authority),
+            Exclusive.build(exclPC, sell, address(tokenA), address(tokenB), exclusivityDeadline, authority),
             auction,
-            RequireMinRate.build(1e18, 2e18),
-            sell ? InvalidateTokenOut.build() : InvalidateTokenIn.build(),
-            LimitSwap.build(address(tokenA), address(tokenB))
+            minRate,
+            invalidate
         );
 
         return orders.MakerTraitsLibBuild(TraitsHelper.MakerTraitsLibArgs({

@@ -191,27 +191,25 @@ contract OpcodeGas is Test {
     function _snapshotExclusive(string memory name, uint64 nonce, bool withSig) private {
         address authority = vm.addr(AUTHORITY_PK);
         uint40 exclusivityDeadline = withSig ? uint40(block.timestamp + 30) : uint40(block.timestamp - 1);
-        bytes memory opcode = Exclusive.build(type(uint16).max, true, exclusivityDeadline, authority);
+        bytes memory opcode = Exclusive.build(type(uint16).max, true, address(tokenA), address(tokenB), exclusivityDeadline, authority);
         bytes memory program = bytes.concat(just, opcode);
-
-        bytes memory instructionsArgs;
-        if (withSig) {
-            ISwapVM.Order memory order = _buildOrder(program);
-            uint40 fillDeadline = uint40(block.timestamp + 30);
-            bytes32 domainSeparator = keccak256(abi.encode(
-                EIP712_DOMAIN_TYPEHASH, keccak256("SwapVM"), keccak256("1.0.0"), block.chainid, address(swapVM)
-            ));
-            bytes32 structHash = keccak256(abi.encode(
-                Exclusive.EXCLUSIVE_TYPEHASH, swapVM.hash(order), taker, fillDeadline, nonce, AMOUNT, AMOUNT
-            ));
-            (bytes32 r, bytes32 vs) = vm.signCompact(AUTHORITY_PK, MessageHashUtils.toTypedDataHash(domainSeparator, structHash));
-            instructionsArgs = abi.encodePacked(uint8(1), fillDeadline, nonce, AMOUNT, AMOUNT, AMOUNT, r, vs);
-        } else {
-            instructionsArgs = hex"00";
-        }
+        bytes memory instructionsArgs = withSig ? _exclusiveArgs(program, nonce) : bytes(hex"00");
 
         uint256 opExecGas = _measure(program, AMOUNT, true, instructionsArgs);
         vm.snapshotValue("OpcodeGas", name, opExecGas - justExec + _calldataGas(opcode) + _calldataGas(instructionsArgs));
+    }
+
+    function _exclusiveArgs(bytes memory program, uint64 nonce) private view returns (bytes memory) {
+        ISwapVM.Order memory order = _buildOrder(program);
+        uint40 fillDeadline = uint40(block.timestamp + 30);
+        bytes32 domainSeparator = keccak256(abi.encode(
+            EIP712_DOMAIN_TYPEHASH, keccak256("SwapVM"), keccak256("1.0.0"), block.chainid, address(swapVM)
+        ));
+        bytes32 structHash = keccak256(abi.encode(
+            Exclusive.EXCLUSIVE_TYPEHASH, swapVM.hash(order), taker, fillDeadline, nonce, AMOUNT, AMOUNT
+        ));
+        (bytes32 r, bytes32 vs) = vm.signCompact(AUTHORITY_PK, MessageHashUtils.toTypedDataHash(domainSeparator, structHash));
+        return abi.encodePacked(uint8(1), fillDeadline, nonce, AMOUNT, AMOUNT, r, vs);
     }
 
     function _calldataGas(bytes memory data) private pure returns (uint256 gas) {

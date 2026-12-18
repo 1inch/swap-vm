@@ -89,6 +89,9 @@ library ContextLib {
     /// @dev Program counter overflows program length
     error RunLoopExceedProgramLength(uint256 pc, uint256 programLength);
 
+    /// @dev Taker arguments shorter than requested length
+    error InsufficientTakerArgs(uint256 expected, uint256 actual);
+
     /// @notice Get the program bytecode from context
     /// @param ctx Execution context
     /// @return Program bytecode as calldata slice
@@ -117,6 +120,17 @@ library ContextLib {
     function tryChopTakerArgs(Context memory ctx, uint256 length) internal pure returns (bytes calldata) {
         bytes calldata data = ctx.vm.takerArgsPtr.toBytes();
         length = Math.min(length, data.length);
+        ctx.vm.takerArgsPtr = CalldataPtrLib.from(data.slice(length));
+        return data.trim(length);
+    }
+
+    /// @notice Consume and return exactly `length` bytes of taker arguments from the front
+    /// @param ctx Execution context
+    /// @param length Exact number of bytes to consume
+    /// @return Consumed taker arguments
+    function chopTakerArgs(Context memory ctx, uint256 length) internal pure returns (bytes calldata) {
+        bytes calldata data = ctx.vm.takerArgsPtr.toBytes();
+        require(data.length >= length, InsufficientTakerArgs(length, data.length));
         ctx.vm.takerArgsPtr = CalldataPtrLib.from(data.slice(length));
         return data.trim(length);
     }
