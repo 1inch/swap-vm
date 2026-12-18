@@ -29,4 +29,7 @@ library StorageSlots {
 
     // keccak256(abi.encode(uint256(keccak256("1inch.storage.ReentrancyProtection")) - 1)) & ~bytes32(uint256(0xff))
     bytes32 internal constant ReentrancyProtection = 0x03a2030a0fbb7d3de99a996d1fe23009e208aa9697d586bf858670a5ba596d00;
+
+    // keccak256(abi.encode(uint256(keccak256("1inch.storage.Exclusive")) - 1)) & ~bytes32(uint256(0xff))
+    bytes32 internal constant Exclusive = 0xa3f5005faea46b0c1c702a2eff08f8e140b46f81d34bc477877e4b12835cf000;
 }

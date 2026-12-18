@@ -145,6 +145,7 @@ abstract contract SwapVM is EIP712, Pausable, OnlyWethReceiver, Rescuable, Permi
             vm: VM({
                 isStaticContext: true,
                 nextPC: 0,
+                eip712DomainSeparator: _domainSeparatorV4(),
                 programPtr: CalldataPtrLib.from(order.traits.program(order.data)),
                 takerArgsPtr: CalldataPtrLib.from(takerTraits.instructionsArgs(takerData)),
                 dispatch: _dispatch
@@ -200,6 +201,7 @@ abstract contract SwapVM is EIP712, Pausable, OnlyWethReceiver, Rescuable, Permi
             vm: VM({
                 isStaticContext: false,
                 nextPC: 0,
+                eip712DomainSeparator: _domainSeparatorV4(),
                 programPtr: CalldataPtrLib.from(order.traits.program(order.data)),
                 takerArgsPtr: CalldataPtrLib.from(takerTraits.instructionsArgs(takerData)),
                 dispatch: _dispatch
