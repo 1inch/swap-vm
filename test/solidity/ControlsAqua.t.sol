@@ -4,19 +4,15 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
-import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+import { XYCSwap } from "../../contracts/instructions/amm/XYCSwap.sol";
+import { Deadline, Salt } from "../../contracts/instructions/common/Controls.sol";
+import { OnlyTakerTokenBalanceNonZero, OnlyTxOriginTokenBalanceNonZero } from "../../contracts/instructions/common/TokenValidators.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
 
-import { Deadline, Salt } from "../../contracts/instructions/Controls.sol";
-import { OnlyTakerTokenBalanceNonZero, OnlyTxOriginTokenBalanceNonZero } from "../../contracts/instructions/TokenValidators.sol";
-import { XYCSwap } from "../../contracts/instructions/XYCSwap.sol";
-
-import { dynamic } from "./utils/Dynamic.sol";
 import { AquaSwapVMTest } from "./base/AquaSwapVMTest.sol";
-import { MockNFT } from "./mocks/MockNft.sol";
 
+import { MockNFT } from "./mocks/MockNft.sol";
 
 contract ControlsAquaTest is AquaSwapVMTest {
     MockNFT public nftGate;

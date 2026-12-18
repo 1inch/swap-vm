@@ -6,23 +6,26 @@ pragma solidity 0.8.30;
 
 import { EIP712 } from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import { Pausable } from "@openzeppelin/contracts/utils/Pausable.sol";
-import { ECDSA } from "@1inch/solidity-utils/contracts/libraries/ECDSA.sol";
-import { SafeERC20, IERC20, IWETH } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
+
 import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
 
 import { CalldataPtrLib } from "@1inch/solidity-utils/contracts/libraries/CalldataPtr.sol";
+import { ECDSA } from "@1inch/solidity-utils/contracts/libraries/ECDSA.sol";
+import { IERC20, IWETH, SafeERC20 } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
 import { OnlyWethReceiver } from "@1inch/solidity-utils/contracts/mixins/OnlyWethReceiver.sol";
-import { Rescuable } from "@1inch/solidity-utils/contracts/mixins/Rescuable.sol";
 import { PermitAndCall } from "@1inch/solidity-utils/contracts/mixins/PermitAndCall.sol";
+import { Rescuable } from "@1inch/solidity-utils/contracts/mixins/Rescuable.sol";
 
-import { ISwapVM } from "./interfaces/ISwapVM.sol";
+import { OrderRegistrator } from "./extensions/OrderRegistrator.sol";
+
 import { IMakerHooks } from "./interfaces/IMakerHooks.sol";
+import { ISwapVM } from "./interfaces/ISwapVM.sol";
 import { ITakerCallbacks } from "./interfaces/ITakerCallbacks.sol";
-import { Context, VM, SwapRegisters, SwapQuery, ProtocolFee } from "./libs/VM.sol";
-import { TakerTraits, TakerTraitsLib } from "./libs/TakerTraits.sol";
+
 import { FeeMetaLib, FeeReceiverLib, ProtocolFeeLib } from "./libs/ProtocolFee.sol";
 import { ReentrancyProtection } from "./libs/ReentrancyProtection.sol";
-import { OrderRegistrator } from "./extensions/OrderRegistrator.sol";
+import { TakerTraits, TakerTraitsLib } from "./libs/traits/TakerTraits.sol";
+import { Context, ProtocolFee, SwapQuery, SwapRegisters, VM } from "./libs/vm/VM.sol";
 
 /// @title SwapVM
 /// @notice Virtual machine for executing programmable token swap strategies from bytecode

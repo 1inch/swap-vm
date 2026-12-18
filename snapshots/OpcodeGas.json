@@ -6,6 +6,9 @@
   "DutchAuctionBalanceIn": "2012",
   "DutchAuctionBalanceOut": "2197",
   "DynamicBalances": "27300",
+  "Exclusive_Fallback": "1453",
+  "Exclusive_FullFill": "8584",
+  "Exclusive_PartialFill": "31218",
   "Extruction": "6211",
   "FeeFlatIn": "1721",
   "FeeFlatOut": "1593",
@@ -43,7 +46,7 @@
   "StaticBalances": "1664",
   "Stop": "301",
   "ValidateSeriesEpoch": "3390",
-  "WhitelistCoequal": "1026",
+  "Whitelist": "1026",
   "WhitelistSequential": "1230",
   "XYCConcentrateSwap": "4709",
   "XYCSwap": "1203"

@@ -4,16 +4,17 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
+import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
+
+import { CalldataPtrLib } from "@1inch/solidity-utils/contracts/libraries/CalldataPtr.sol";
+
 import { Test } from "forge-std/Test.sol";
 
-import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
-import { CalldataPtr, CalldataPtrLib } from "@1inch/solidity-utils/contracts/libraries/CalldataPtr.sol";
+import { FeeFlatIn } from "../../contracts/instructions/mixin/FeeFlatIn.sol";
+import { FeeFlatOut } from "../../contracts/instructions/mixin/FeeFlatOut.sol";
 
-import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
-
-import { FeeFlatIn, FeeFlatOut } from "../../contracts/instructions/FeeFlat.sol";
-import { Opcode } from "../../contracts/libs/OpcodeList.sol";
-import { Context, VM, SwapQuery, SwapRegisters } from "../../contracts/libs/VM.sol";
+import { Opcode } from "../../contracts/libs/vm/OpcodeList.sol";
+import { Context } from "../../contracts/libs/vm/VM.sol";
 
 /**
  * @title UniversalFeeTest

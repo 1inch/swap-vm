@@ -4,24 +4,26 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
-import { Test } from "forge-std/Test.sol";
-import { ERC20 } from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import { Ownable } from "@openzeppelin/contracts/access/Ownable.sol";
 import { Pausable } from "@openzeppelin/contracts/utils/Pausable.sol";
-import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
-import { SafeERC20 } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
-import { IPermit2 } from "@1inch/solidity-utils/contracts/interfaces/IPermit2.sol";
 
-import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
+import { IPermit2 } from "@1inch/solidity-utils/contracts/interfaces/IPermit2.sol";
+import { SafeERC20 } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
+import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+
+import { Test } from "forge-std/Test.sol";
+
+import { Salt } from "../../contracts/instructions/common/Controls.sol";
+import { InvalidateTokenOut } from "../../contracts/instructions/limit/InvalidateToken.sol";
+import { LimitSwap } from "../../contracts/instructions/limit/LimitSwap.sol";
+import { StaticBalances } from "../../contracts/instructions/limit/StaticBalances.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
-import { SwapVMRouter, DeployCode, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
-import { StaticBalances, DynamicBalances } from "../../contracts/instructions/Balances.sol";
-import { LimitSwap } from "../../contracts/instructions/LimitSwap.sol";
-import { InvalidateTokenOut, InvalidateTokenIn, InvalidateBit } from "../../contracts/instructions/Invalidators.sol";
-import { Salt } from "../../contracts/instructions/Controls.sol";
-import { MakerTraitsLib } from "../../contracts/libs/MakerTraits.sol";
+
+import { MakerTraitsLib } from "../../contracts/libs/traits/MakerTraits.sol";
+
 import { Permit2TestLib } from "./helpers/Permit2TestLib.sol";
+import { DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
 
 contract SwapVMTest is Test {
     address private constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
@@ -228,7 +230,6 @@ contract SwapVMTest is Test {
         _verifySwap(result, before, expectedIn, expectedOut, message);
         assertEq(result.orderHash, expectedOrderHash, string(abi.encodePacked(message, ": incorrect orderHash")));
     }
-
 
     function test_LimitSwapWithTokenOutInvalidator() public {
         // === Setup ===
