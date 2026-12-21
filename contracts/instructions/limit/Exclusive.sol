@@ -16,12 +16,15 @@ import { Opcode } from "../../libs/vm/OpcodeList.sol";
 import { Context } from "../../libs/vm/VM.sol";
 
 /// @notice Exclusive taker order execution with authority-signed amountIn and amountOut bounds
+/// @dev Exclusive partial fills are designed to fill the exact quoted amount of the invalidated token (allowing
+///   strict splitting of an order into non-overlapping parts by volume), while takers may still improve the rate
+///   on the opposite token.
 /// @dev Encoding: [uint16 nextPC, uint8 flags(bit0: sell, bit1: direction), uint40 exclusivityDeadline, address authority]
 /// @dev Taker args: Option<[uint40 fillDeadline, uint64 nonce, uint256 quotedAmount, uint256 takerAmount, bytes64 signature]>
 ///   Leading byte is `0x00` for None (no payload) or non-zero for Some (followed by 141 bytes).
 ///   `quotedAmount` is the signed bound (`quotedAmountIn` when `sell == true`, `quotedAmountOut` when `sell == false`).
 ///   `takerAmount` is the swap side not supplied in `swap(amount)` (`amountOut` for `isExactIn`, `amountIn` for `exactOut`).
-///   Any `nonce != FULL_FILL_RESERVED_NONCE` is invalidated in the authority's bitmap to prevent replay attacks.
+///   Fills for > 50% of the invalidated token are not invalidated in the bitmap, since replaying them would exceed 100% of the order balance.
 /// @dev This opcode sets `amountIn` and `amountOut` directly, expecting no pricing opcodes in the exclusive branch.
 library Exclusive {
     using OpcodeHeader for MemoryPtr;
@@ -41,23 +44,18 @@ library Exclusive {
     error ExclusiveAmountOutWorseThanQuoted();
     /// @dev EIP-712 signature does not verify against the encoded `authority`
     error ExclusiveInvalidAuthoritySignature();
-    /// @dev Reserved `FULL_FILL_RESERVED_NONCE` (0) used for a fill whose amount does not equal the full order balance
-    error ExclusivePartialFillWithZeroNonce();
     /// @dev Nonce bit is already set in `authority`'s replay-protection bitmap
     error ExclusiveFillReplayDetected();
 
     Opcode constant opcode = Opcode.Exclusive;
 
-    /// @dev Skips replay protection for exclusive execution (reserved for 100% fills)
-    uint64 constant FULL_FILL_RESERVED_NONCE = 0;
-
     /// @notice EIP-712 typehash for Exclusive struct
     bytes32 public constant EXCLUSIVE_TYPEHASH = keccak256(
         "Exclusive("
             "bytes32 orderHash,"
-            "address taker,"                     // authorized taker allowed to execute this quote
+            "address taker,"
             "uint40 fillDeadline,"               // Inclusive timestamp after which this signature expires
-            "uint64 nonce,"                      // Anti-replay nonce (zero nonce reserved for 100% fills)
+            "uint64 nonce,"                      // Monotonically increasing nonce for quote invalidation
             "uint256 amountIn,uint256 amountOut" // Min rate for the exclusive fill (taker may improve the non-invalidated side)
         ")"
     );
@@ -123,18 +121,13 @@ library Exclusive {
         assembly ("memory-safe") { $.slot := slot }
     }
 
-    function bitmapPosition(uint64 nonce) internal pure returns (uint256 slot, uint256 bit) {
-        slot = nonce >> 8;
-        bit = 1 << (nonce & 0xff);
-    }
-
     function exec(Context memory ctx, bytes calldata args) internal {
         (uint16 nextPC, bool sell, bool direction, uint40 exclusivityDeadline, address authority) = parse(args);
         require(direction == (ctx.query.tokenIn < ctx.query.tokenOut), ExclusiveDirectionMismatch());
 
-        if (ctx.chopTakerArgs(1).at(0).asU8() == 0) { /* no exclusive taker arguments */
+        if (ctx.chopTakerArgs(1).at(0).asU8() == 0) { // no exclusive taker arguments
             if (block.timestamp > exclusivityDeadline) return;
-            revert ExclusiveSignatureRequired(); /* signature is required inside exclusivity window */
+            revert ExclusiveSignatureRequired(); // signature is required inside exclusivity window
         }
 
         (uint40 fillDeadline, uint64 nonce, uint256 quotedAmount, uint256 takerAmount,
@@ -142,14 +135,13 @@ library Exclusive {
 
         if (block.timestamp > fillDeadline) {
             if (block.timestamp > exclusivityDeadline) return;
-            revert ExclusiveSignatureExpired(); /* signature expired, but exclusivity window has not ended */
+            revert ExclusiveSignatureExpired(); // signature expired, but exclusivity window has not ended
         }
 
         if (ctx.query.isExactIn) ctx.swap.amountOut = takerAmount;
         else ctx.swap.amountIn = takerAmount;
 
-        uint256 quotedAmountIn = ctx.swap.amountIn;
-        uint256 quotedAmountOut = ctx.swap.amountOut;
+        (uint256 quotedAmountIn, uint256 quotedAmountOut) = (ctx.swap.amountIn, ctx.swap.amountOut);
         if (sell) {
             quotedAmountIn = quotedAmount;
             require(ctx.swap.amountIn >= quotedAmountIn, ExclusiveAmountInWorseThanQuoted());
@@ -164,15 +156,16 @@ library Exclusive {
         require(authority.recoverOrIsValidSignature(structHash, authoritySig), ExclusiveInvalidAuthoritySignature());
 
         ctx.setNextPC(nextPC);
-        if (nonce == FULL_FILL_RESERVED_NONCE) {
-            if (sell ? ctx.swap.amountOut == ctx.swap.balanceOut : ctx.swap.amountIn == ctx.swap.balanceIn) return;
-            revert ExclusivePartialFillWithZeroNonce();
+
+        // Fills strictly exceeding half the order balance cannot be replayed past InvalidateToken, so skip bitmap
+        if (sell ? ctx.swap.amountOut > (ctx.swap.balanceOut >> 1) : ctx.swap.amountIn > (ctx.swap.balanceIn >> 1)){
+            return;
         }
 
         ctx.runLoop();
 
         Storage storage $ = store();
-        (uint256 slot, uint256 bit) = bitmapPosition(nonce);
+        (uint256 slot, uint256 bit) = (nonce >> 8, 1 << (nonce & 0xff));
         uint256 bitmap = $.bitmap[authority][slot];
         require(bitmap & bit == 0, ExclusiveFillReplayDetected());
         if (!ctx.vm.isStaticContext) $.bitmap[authority][slot] = bitmap | bit;

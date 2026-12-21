@@ -163,9 +163,9 @@ contract OpcodeGas is Test {
         _snapshot("FillGridAdjusterBalanceOut_eOut", FillGridAdjuster.build(false, dynamic([uint24(0e7), 0.2e7, 0.4e7, 0.6e7, 0.8e7]), dynamic([uint24(0.1e7), 0.09e7, 0.07e7, 0.05e7, 0.02e7])), AMOUNT / 9, false);
         _snapshot("ValidateSeriesEpoch", ValidateSeriesEpoch.build(10, 0));
         _snapshot("Extruction", Extruction.build(address(extruction), ""));
-        _snapshotExclusive("Exclusive_FullFill", 0, true);
-        _snapshotExclusive("Exclusive_PartialFill", 1, true);
-        _snapshotExclusive("Exclusive_Fallback", 0, false);
+        _snapshotExclusive("Exclusive_FullFill", AMOUNT, 0, true);
+        _snapshotExclusive("Exclusive_PartialFill", AMOUNT / 2, 1, true);
+        _snapshotExclusive("Exclusive_Fallback", AMOUNT, 0, false);
     }
 
     function _feed(bool isDenominator) private view returns (OraclePriceAdjuster.Feed[] memory feeds) {
@@ -188,28 +188,28 @@ contract OpcodeGas is Test {
         vm.snapshotValue("OpcodeGas", name, opExecGas - justExec + _calldataGas(opcode));
     }
 
-    function _snapshotExclusive(string memory name, uint64 nonce, bool withSig) private {
+    function _snapshotExclusive(string memory name, uint256 amount, uint64 nonce, bool withSig) private {
         address authority = vm.addr(AUTHORITY_PK);
         uint40 exclusivityDeadline = withSig ? uint40(block.timestamp + 30) : uint40(block.timestamp - 1);
         bytes memory opcode = Exclusive.build(type(uint16).max, true, address(tokenA), address(tokenB), exclusivityDeadline, authority);
         bytes memory program = bytes.concat(just, opcode);
-        bytes memory instructionsArgs = withSig ? _exclusiveArgs(program, nonce) : bytes(hex"00");
+        bytes memory instructionsArgs = withSig ? _exclusiveArgs(program, amount, nonce) : bytes(hex"00");
 
-        uint256 opExecGas = _measure(program, AMOUNT, true, instructionsArgs);
+        uint256 opExecGas = _measure(program, amount, true, instructionsArgs);
         vm.snapshotValue("OpcodeGas", name, opExecGas - justExec + _calldataGas(opcode) + _calldataGas(instructionsArgs));
     }
 
-    function _exclusiveArgs(bytes memory program, uint64 nonce) private view returns (bytes memory) {
+    function _exclusiveArgs(bytes memory program, uint256 amount, uint64 nonce) private view returns (bytes memory) {
         ISwapVM.Order memory order = _buildOrder(program);
         uint40 fillDeadline = uint40(block.timestamp + 30);
         bytes32 domainSeparator = keccak256(abi.encode(
             EIP712_DOMAIN_TYPEHASH, keccak256("SwapVM"), keccak256("1.0.0"), block.chainid, address(swapVM)
         ));
         bytes32 structHash = keccak256(abi.encode(
-            Exclusive.EXCLUSIVE_TYPEHASH, swapVM.hash(order), taker, fillDeadline, nonce, AMOUNT, AMOUNT
+            Exclusive.EXCLUSIVE_TYPEHASH, swapVM.hash(order), taker, fillDeadline, nonce, amount, amount
         ));
         (bytes32 r, bytes32 vs) = vm.signCompact(AUTHORITY_PK, MessageHashUtils.toTypedDataHash(domainSeparator, structHash));
-        return abi.encodePacked(uint8(1), fillDeadline, nonce, AMOUNT, AMOUNT, r, vs);
+        return abi.encodePacked(uint8(1), fillDeadline, nonce, amount, amount, r, vs);
     }
 
     function _calldataGas(bytes memory data) private pure returns (uint256 gas) {
