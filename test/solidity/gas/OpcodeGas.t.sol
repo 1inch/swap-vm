@@ -4,6 +4,7 @@ pragma solidity ^0.8.27;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
+import { MessageHashUtils } from "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
 
 import { Test } from "forge-std/Test.sol";
@@ -23,6 +24,7 @@ import { Whitelist } from "../../../contracts/instructions/common/Whitelist.sol"
 import { WhitelistSequential } from "../../../contracts/instructions/common/WhitelistSequential.sol";
 import { BaseFeeAdjuster } from "../../../contracts/instructions/limit/BaseFeeAdjuster.sol";
 import { DutchAuction } from "../../../contracts/instructions/limit/DutchAuction.sol";
+import { Exclusive } from "../../../contracts/instructions/limit/Exclusive.sol";
 import { FillGridAdjuster } from "../../../contracts/instructions/limit/FillGridAdjuster.sol";
 import { InvalidateBit } from "../../../contracts/instructions/limit/InvalidateBit.sol";
 import { InvalidateTokenIn, InvalidateTokenOut } from "../../../contracts/instructions/limit/InvalidateToken.sol";
@@ -56,6 +58,10 @@ import { dynamic } from "../utils/Dynamic.sol";
 contract OpcodeGas is Test {
     uint256 constant AMOUNT = 1e18;
     uint256 constant MAKER_PK = 0x1234;
+    uint256 constant AUTHORITY_PK = 0x5678;
+    bytes32 constant EIP712_DOMAIN_TYPEHASH = keccak256(
+        "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"
+    );
 
     SwapVMRouter internal swapVM;
     TokenMock internal tokenA;
@@ -157,6 +163,9 @@ contract OpcodeGas is Test {
         _snapshot("FillGridAdjusterBalanceOut_eOut", FillGridAdjuster.build(false, dynamic([uint24(0e7), 0.2e7, 0.4e7, 0.6e7, 0.8e7]), dynamic([uint24(0.1e7), 0.09e7, 0.07e7, 0.05e7, 0.02e7])), AMOUNT / 9, false);
         _snapshot("ValidateSeriesEpoch", ValidateSeriesEpoch.build(10, 0));
         _snapshot("Extruction", Extruction.build(address(extruction), ""));
+        _snapshotExclusive("Exclusive_FullFill", AMOUNT, 0, true);
+        _snapshotExclusive("Exclusive_PartialFill", AMOUNT / 2, 1, true);
+        _snapshotExclusive("Exclusive_Fallback", AMOUNT, 0, false);
     }
 
     function _feed(bool isDenominator) private view returns (OraclePriceAdjuster.Feed[] memory feeds) {
@@ -175,16 +184,42 @@ contract OpcodeGas is Test {
     }
 
     function _snapshot(string memory name, bytes memory opcode, uint256 amount, bool exactIn) private {
-        uint256 opExecGas = _measure(bytes.concat(just, opcode), amount, exactIn);
-        uint256 calldataGas;
-        for (uint256 i; i < opcode.length; i++) {
-            calldataGas += opcode[i] == 0 ? 4 : 16;
-        }
-        vm.snapshotValue("OpcodeGas", name, opExecGas - justExec + calldataGas);
+        uint256 opExecGas = _measure(bytes.concat(just, opcode), amount, exactIn, "");
+        vm.snapshotValue("OpcodeGas", name, opExecGas - justExec + _calldataGas(opcode));
     }
 
-    function _measure(bytes memory program, uint256 amount, bool exactIn) private returns (uint256) {
-        ISwapVM.Order memory order = MakerTraitsLib.build(MakerTraitsLib.Args({
+    function _snapshotExclusive(string memory name, uint256 amount, uint64 nonce, bool withSig) private {
+        address authority = vm.addr(AUTHORITY_PK);
+        uint40 exclusivityDeadline = withSig ? uint40(block.timestamp + 30) : uint40(block.timestamp - 1);
+        bytes memory opcode = Exclusive.build(type(uint16).max, true, address(tokenA), address(tokenB), exclusivityDeadline, authority);
+        bytes memory program = bytes.concat(just, opcode);
+        bytes memory instructionsArgs = withSig ? _exclusiveArgs(program, amount, nonce) : bytes(hex"00");
+
+        uint256 opExecGas = _measure(program, amount, true, instructionsArgs);
+        vm.snapshotValue("OpcodeGas", name, opExecGas - justExec + _calldataGas(opcode) + _calldataGas(instructionsArgs));
+    }
+
+    function _exclusiveArgs(bytes memory program, uint256 amount, uint64 nonce) private view returns (bytes memory) {
+        ISwapVM.Order memory order = _buildOrder(program);
+        uint40 fillDeadline = uint40(block.timestamp + 30);
+        bytes32 domainSeparator = keccak256(abi.encode(
+            EIP712_DOMAIN_TYPEHASH, keccak256("SwapVM"), keccak256("1.0.0"), block.chainid, address(swapVM)
+        ));
+        bytes32 structHash = keccak256(abi.encode(
+            Exclusive.EXCLUSIVE_TYPEHASH, swapVM.hash(order), taker, fillDeadline, nonce, amount, amount
+        ));
+        (bytes32 r, bytes32 vs) = vm.signCompact(AUTHORITY_PK, MessageHashUtils.toTypedDataHash(domainSeparator, structHash));
+        return abi.encodePacked(uint8(1), fillDeadline, nonce, amount, amount, r, vs);
+    }
+
+    function _calldataGas(bytes memory data) private pure returns (uint256 gas) {
+        for (uint256 i; i < data.length; i++) {
+            gas += data[i] == 0 ? 4 : 16;
+        }
+    }
+
+    function _buildOrder(bytes memory program) private view returns (ISwapVM.Order memory) {
+        return MakerTraitsLib.build(MakerTraitsLib.Args({
             maker: maker,
             receiver: address(0),
             tokenA: address(tokenA),
@@ -207,6 +242,14 @@ contract OpcodeGas is Test {
             postTransferOutData: "",
             program: program
         }));
+    }
+
+    function _measure(bytes memory program, uint256 amount, bool exactIn) private returns (uint256) {
+        return _measure(program, amount, exactIn, "");
+    }
+
+    function _measure(bytes memory program, uint256 amount, bool exactIn, bytes memory instructionsArgs) private returns (uint256) {
+        ISwapVM.Order memory order = _buildOrder(program);
 
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(MAKER_PK, swapVM.hash(order));
         bytes memory takerData = TakerTraitsLib.build(TakerTraitsLib.Args({
@@ -230,7 +273,7 @@ contract OpcodeGas is Test {
             postTransferOutHookData: "",
             preTransferInCallbackData: "",
             preTransferOutCallbackData: "",
-            instructionsArgs: "",
+            instructionsArgs: instructionsArgs,
             signature: abi.encodePacked(r, s, v)
         }));
 
