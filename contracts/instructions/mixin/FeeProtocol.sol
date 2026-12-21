@@ -166,6 +166,9 @@ library FeeProtocol {
         // Reduce amounts for totalFeeBps once here, split totalFeeAmount across receivers at transfer phase
         uint256 totalFeeAmount;
         if (isTokenIn) {
+            // Initial maker estimated receive is max to charge no surplus fees, reassigned by FeeProtocolSurplus
+            ctx.fee.surplusEstimation = type(uint256).max;
+
             if (ctx.query.isExactIn) {
                 totalFeeAmount = ctx.swap.amountIn * totalFeeBps / (BPS + totalFeeBps);
                 unchecked { ctx.swap.amountIn -= totalFeeAmount; }
@@ -181,6 +184,9 @@ library FeeProtocol {
             }
             ctx.swap.amountIn += totalFeeAmount;
         } else {
+            // Initial maker estimated spend is zero to charge no surplus fees, reassigned by FeeProtocolSurplus
+            ctx.fee.surplusEstimation = 0;
+
             if (!ctx.query.isExactIn) ctx.swap.amountOut += ctx.swap.amountOut * totalFeeBps / BPS;
             ctx.runLoop();
             totalFeeAmount = ctx.swap.amountOut * totalFeeBps / (BPS + totalFeeBps);
