@@ -19,8 +19,6 @@ import { Context } from "../../libs/vm/VM.sol";
 ///   or InvalidateTokenIn for `adjustIn = false`, applies discount to full order not separate fills
 library BaseFeeAdjuster {
     using CalldataParse for bytes;
-
-    using MemoryPtrLib for MemoryPtr;
     using OpcodeHeader for MemoryPtr;
 
     Opcode constant opcode = Opcode.BaseFeeAdjuster;
