@@ -288,8 +288,27 @@ contract StrategiesFusionTest is Test {
         this.fusionOrder(prefix, args);
     }
 
+    function test_StrategiesFusion_RevertFillGridWithoutPartialFills() public {
+        Strategies.FusionOrder memory args = _minimalArgs();
+        args.allowPartialFills = false;
+        _setAuction(args);
+        _setFillGrid(args);
+
+        vm.expectRevert(Strategies.OrderInconsistent.selector);
+        this.fusionOrder(new bytes[](0), args);
+    }
+
+    function test_StrategiesFusion_RevertFillGridWithoutAuction() public {
+        Strategies.FusionOrder memory args = _minimalArgs();
+        _setFillGrid(args);
+
+        vm.expectRevert(Strategies.OrderInconsistent.selector);
+        this.fusionOrder(new bytes[](0), args);
+    }
+
     function test_StrategiesFusion_RevertFillGridLengthMismatch() public {
         Strategies.FusionOrder memory args = _minimalArgs();
+        _setAuction(args);
         args.fillBps = dynamic([uint24(0)]);
 
         vm.expectRevert(FillGridAdjuster.FillGridAdjusterMismatchInputLengths.selector);
