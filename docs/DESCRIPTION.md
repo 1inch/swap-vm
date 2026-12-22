@@ -202,13 +202,13 @@ Reuse the same `takerData` for `quote` and `swap`; send ETH with `swap` when `to
 
 The taker fixes one amount per fill (`isExactIn`). The maker fixes one balance per order: a **sell** order disposes of a fixed `balanceOut` and lets the price float on the input side, a **buy** order acquires a fixed `balanceIn` and lets the price float on the output side. The two choices are independent: a sell order serves exact-in and exact-out fills alike.
 
-Every side-sensitive instruction carries a flag, and all flags of one program must point the same way. The fixed side is the order's unit of account; everything that varies is expressed on the floating side.
+For multiple fills, track the fixed quantity with a token invalidator. Apply all price adjustments to the floating balance. Use the same `adjustIn` value throughout the program.
 
 | | Sell: fixed `balanceOut` | Buy: fixed `balanceIn` |
 |---|---|---|
 | Fill cap | `InvalidateTokenOut` | `InvalidateTokenIn` |
 | `adjustIn` (`DutchAuction`, `PiecewiseLinearSurcharge`, `OraclePriceAdjuster`, `BaseFeeAdjuster`, `FillGridAdjuster`) | `true`: the surcharge raises `balanceIn` | `false`: the surcharge lowers `balanceOut` |
-| `isTokenIn` (`FeeProtocol`, `FeeProtocolSurplus`) | `true`: fees in `tokenIn`; estimate is the expected receive | `false`: fees in `tokenOut`; estimate is the expected spend |
+| `isTokenIn` (`FeeProtocol`, `FeeProtocolSurplus`) | `true`: fees in `tokenIn`; estimate how much the maker receives | `false`: fees in `tokenOut`; estimate how much the maker spends |
 | `BaseFeeAdjuster.ethPrice` | ETH priced in `tokenIn` | ETH priced in `tokenOut` |
 | `OraclePriceAdjuster.marketValue` | `tokenIn` value of `balanceOut` | `tokenOut` value of `balanceIn` |
 | Unit of `surcharge` | `tokenIn` | `tokenOut` |
@@ -227,7 +227,7 @@ Every side-sensitive instruction carries a flag, and all flags of one program mu
 | `DutchAuction`, `PiecewiseLinearSurcharge` | before | Surcharge on the whole order; the invalidator scales it to the remaining capacity for the adjusters that follow. |
 | `OraclePriceAdjuster` | after the surcharge, before the invalidator | `marketValue` describes the whole fixed balance, not the remainder. |
 | `FeeProtocolSurplus` | before | The estimate describes the whole order and is scaled by the filled share. |
-| `BaseFeeAdjuster` | before or after, deliberately | An absolute amount. Before: the refund is spread over the order and a partial fill gets its pro rata share. After: every fill gets the full refund, bounded by the remaining `surcharge`. |
+| `BaseFeeAdjuster` | before | The refund is spread over the full order, so each partial fill receives a proportional share. |
 | `FillGridAdjuster` | after, last before the curve | Its full-fill exit compares the amount with the final remaining balance and it needs the final `surcharge`. |
 | Curve | last | Prices against the final balances. A curve before the invalidator prices against the full balance, and a fill of the remainder reverts instead of clamping. |
 
@@ -270,7 +270,7 @@ The economic properties the design is built around. [`CoreInvariants`](../test/s
 
 [`RoundingInvariants`](../test/solidity/invariants/RoundingInvariants.sol) adds two attack-shaped checks: many dust swaps never return more than one large swap, and `A → B → A` round trips never end above the start.
 
-Some instruments price fills differently on purpose and fail a check by design: `BaseFeeAdjuster` after the invalidator (an absolute refund per fill) breaks monotonicity and additivity, `FillGridAdjuster` (a premium on partial fills, so a larger fill gets a better unit price) breaks monotonicity, and `Decay` is path dependent and skips additivity. Fixed-rate programs satisfy monotonicity and additivity with equality. Any other skip (`config.skipAdditivity`, `skipMonotonicity`, `skipSymmetry`, `skipSpotPrice`) needs an economic reason and replacement tests.
+`FillGridAdjuster` can break monotonicity by design: a larger fill can get a better rate because the grid adds less to the surcharge. Fixed-rate programs satisfy monotonicity and additivity with equality before rounding. Any other skip (`config.skipAdditivity`, `skipMonotonicity`, `skipSymmetry`, `skipSpotPrice`) needs an economic reason and replacement tests.
 
 ### Not guaranteed
 
@@ -345,7 +345,7 @@ Routers: **F** [`SwapVMRouter`](../contracts/routers/SwapVMRouter.sol) (`Opcodes
 
 | Instruction | Routers | `build(...)` | Behavior |
 |---|---|---|---|
-| `RequireMinRate` | F L A | `(uint64 rateA, uint64 rateB)` | Wraps. Maker-side floor on the final amounts: `amountIn * rateOut >= rateIn * amountOut`, with `(rateIn, rateOut) = (rateA, rateB)` for A to B and swapped otherwise. One instance fits one direction. |
+| `RequireMinRate` | F L A | `(uint64 rateA, uint64 rateB)` | Wraps. Rejects a fill below the maker's minimum rate. Checks `amountIn * rateOut >= rateIn * amountOut` on return, with `(rateIn, rateOut) = (rateA, rateB)` for A to B and swapped otherwise. |
 | `OraclePriceAdjuster` | F L | `(bool adjustIn, uint160 marketValue, uint8 tokenInDecimals, uint8 tokenOutDecimals, Feed[] feeds)` | Moves the adjusted balance by the difference between `marketValue` and the value implied by one or two Chainlink feeds (staleness-checked). Moves against the maker are capped by `surcharge`. |
 | `BaseFeeAdjuster` | F L | `(bool adjustIn, uint64 baseGasPrice, uint96 ethPrice, uint24 gasAmount)` | Returns `(basefee - baseGasPrice) * gasAmount * ethPrice / 1e18` of the surcharge to the taker, capped by `surcharge`. |
 | `FillGridAdjuster` | F L | `(bool adjustIn, uint24[] fillBps, uint24[] adjustBps)` | Partial-fill premium: moves the floating balance against the taker by `adjustBps` of `surcharge`, interpolated over the fill grid and zero at a full fill. Last adjustment before the curve. |
@@ -361,7 +361,9 @@ Routers: **F** [`SwapVMRouter`](../contracts/routers/SwapVMRouter.sol) (`Opcodes
 
 ### Invalidation and adjusters
 
-- Align every `adjustIn`, `isTokenIn` and the token invalidator with the order's fixed side, and keep the order auction, `OraclePriceAdjuster`, `BaseFeeAdjuster`, invalidator, `FillGridAdjuster`, curve (see [Maker sell and buy](#maker-sell-and-buy)).
+- For multiple fills, place the token invalidator between `StaticBalances` and `LimitSwap`. Use `InvalidateTokenOut` for a sell order and `InvalidateTokenIn` for a buy order (see [Maker sell and buy](#maker-sell-and-buy)).
+- Apply adjustments to the full order before the token invalidator, in this order: auction surcharge (`DutchAuction` or `PiecewiseLinearSurcharge`), oracle adjustment (`OraclePriceAdjuster`), gas refund (`BaseFeeAdjuster`).
+- Place `FillGridAdjuster` after the token invalidator and before `LimitSwap` so it measures the fill against the remaining quantity.
 - `surcharge` is the maker's price improvement over the limit price. Taker-favoring adjusters are capped by it, so the limit price always holds.
 - `InvalidateBit` bits are shared by all orders of a maker; reusing a bit links them.
 
@@ -369,10 +371,11 @@ Routers: **F** [`SwapVMRouter`](../contracts/routers/SwapVMRouter.sol) (`Opcodes
 
 - `FeeFlatIn` / `FeeFlatOut` stay with the maker. `FeeProtocol` fees leave to the receivers at settlement; keep it outside `DynamicBalances`.
 - `FeeProtocolSurplus` precedes the token invalidator and uses the same `isTokenIn` as `FeeProtocol`.
-- `RequireMinRate` guards the subtree after it; put it before `Extruction`. Takers still need thresholds.
+- Place `FeeProtocol` before `RequireMinRate` so the guard excludes the taker's flat protocol fee. The maker pays surplus fees at settlement, after the rate check.
 
 ### Control flow
 
+- Place `RequireMinRate` before `Extruction` so the target cannot skip the rate check by changing `nextPC`.
 - Jump targets are absolute byte offsets (`uint16`) that must land on instruction boundaries; compute them from `sizeOf()`. A target past the end stops execution, an unconditional backward jump loops until out of gas, a misaligned target executes garbage.
 - A wrapper's subtree is whatever the loop executes until the program ends, so jumps inside a subtree are fine.
 - Every reachable branch needs a balance source, a curve and the same checks as the main path.
@@ -451,7 +454,7 @@ A sell order, so every flag is `true` and the cap is `InvalidateTokenOut`.
 
 ### Full static order with a whitelist branch (F, L)
 
-Every feature is optional; the order of the ones present is fixed by the rules above.
+Whitelisted resolvers skip the access token check and pay a lower flat protocol fee. Public takers must hold the access token and pay the standard rate. Both branches use the same surplus shares, auction and fill rules.
 
 ```text
 prefix: Deadline, Salt, PrivateOrder, Only*, ValidateSeriesEpoch   validation only, registers untouched
@@ -489,14 +492,16 @@ bytes memory program = bytes.concat(
 );
 ```
 
-Signature-backed: the maker keeps the tokens in its wallet and the router pulls `tokenOut` on every fill. Two-directional AMM shapes have no fixed side, so they carry no invalidator and the fee flag only selects the fee token.
+With `FeeFlatIn`, charge both fees in `tokenIn`. For example, if the taker pays `1000.50 USDC`, `FeeProtocol` sets aside `0.50 USDC` for the treasury. `DynamicBalances` credits `1000 USDC` to the pool, including the `3 USDC` LP fee. `XYCSwap` prices the remaining `997 USDC`.
+
+This position is signature-backed: the maker keeps the tokens in its wallet and the router pulls `tokenOut` on every fill.
 
 ### Aqua concentrated AMM with decay (F, A)
 
 ```solidity
 bytes memory program = bytes.concat(
-    FeeFlatIn.build(0.003e7),
     Decay.build(300),                              // the reverse price recovers over 5 minutes
+    FeeFlatIn.build(0.003e7),                      // Decay includes the reinvested 0.3% LP fee
     XYCConcentrateSwap.build(0.9e18, 1.1e18)       // sqrt bounds: 0.81 .. 1.21 tokenB per tokenA
 );
 ```
@@ -533,21 +538,6 @@ bytes memory program = bytes.concat(
 ```
 
 Each `FeeFlatIn` wraps whatever the loop executes after it, so the `Jump` inside the first subtree is fine. Test both directions in quote and swap mode.
-
-### Best-route selection through `Extruction` (F)
-
-```solidity
-bytes memory xyc = XYCSwap.build();
-bytes memory pegged = PeggedSwap.build(100e18, 100e18, 100e27);
-bytes memory selectorArgs = abi.encodePacked(uint8(2), uint16(xyc.length), xyc, uint16(pegged.length), pegged);
-
-bytes memory program = bytes.concat(
-    DynamicBalances.build(100e18, 100e18),              // bounds the maker's spend
-    Extruction.build(address(selector), selectorArgs)   // runs both curves on the same registers, keeps the better output
-);
-```
-
-[`BestRouteSelector`](../test/solidity/mocks/BestRouteSelector.sol) re-enters `runLoop` on each sub-program with a fresh context and returns the registers of the best one. The target replaces pricing and must be deterministic across quote and swap; `RequireMinRate` before `Extruction` adds a maker rate floor to one-directional programs.
 
 ## Routers and extensions
 

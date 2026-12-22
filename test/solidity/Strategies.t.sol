@@ -124,8 +124,8 @@ contract StrategiesTest is Test {
         });
 
         assertEq(this.xycConcentrateOrder(new bytes[](0), args), bytes.concat(
-            FeeFlatIn.build(30000),
             Decay.build(300),
+            FeeFlatIn.build(30000),
             XYCConcentrateSwap.build(0.9e18, 1.1e18)
         ));
     }

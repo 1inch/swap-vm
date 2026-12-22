@@ -14,7 +14,6 @@ import { Context } from "../../libs/vm/VM.sol";
 /// @notice RequireMinRate opcode, maker-favor rate guard, fails if rate is worse than specified
 ///   Validates final amounts after rest of strategy executed
 /// @dev Encoding: [uint64 rateA, uint64 rateB]
-/// @dev Supports only single direction swaps
 library RequireMinRate {
     using CalldataParse for bytes;
     using OpcodeHeader for MemoryPtr;
