@@ -11,7 +11,6 @@ import { ECDSA } from "@1inch/solidity-utils/contracts/libraries/ECDSA.sol";
 import { ISwapVM } from "../interfaces/ISwapVM.sol";
 
 import { StorageSlots } from "../libs/StorageSlots.sol";
-import { MakerTraits, MakerTraitsLib } from "../libs/traits/MakerTraits.sol";
 
 library OrderRegistratorLib {
     /// @dev Order already known
@@ -48,7 +47,6 @@ library OrderRegistratorLib {
 
 abstract contract OrderRegistrator {
     using ECDSA for address;
-    using MakerTraitsLib for MakerTraits;
 
     /// @dev Emitted when an order is registered.
     event OrderRegistered(ISwapVM.Order order, bytes signature);
