@@ -6,7 +6,7 @@ pragma solidity ^0.8.27;
 
 import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
 
-import { ECDSA } from "@1inch/solidity-utils/contracts/libraries/ECDSA.sol";
+import { EIP8141SignatureVerifier } from "@1inch/solidity-utils/contracts/mixins/EIP8141SignatureVerifier.sol";
 
 import { ISwapVM } from "../interfaces/ISwapVM.sol";
 
@@ -46,8 +46,7 @@ library OrderRegistratorLib {
     }
 }
 
-abstract contract OrderRegistrator {
-    using ECDSA for address;
+abstract contract OrderRegistrator is EIP8141SignatureVerifier {
     using MakerTraitsLib for MakerTraits;
 
     /// @dev Emitted when an order is registered.
@@ -77,7 +76,7 @@ abstract contract OrderRegistrator {
             (address tokenA, address tokenB) = order.traits.tokens(order.data);
             AQUA.safeBalances(order.maker, address(this), orderHash, tokenA, tokenB);
         } else {
-            require(order.maker.recoverOrIsValidSignature(orderHash, signature), BadSignature(order.maker, orderHash, signature));
+            require(_verifySignature(order.maker, orderHash, signature), BadSignature(order.maker, orderHash, signature));
         }
 
         OrderRegistratorLib.announce(orderHash);
