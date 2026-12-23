@@ -19,6 +19,7 @@ import { Whitelist } from "../instructions/common/Whitelist.sol";
 import { WhitelistSequential } from "../instructions/common/WhitelistSequential.sol";
 import { BaseFeeAdjuster } from "../instructions/limit/BaseFeeAdjuster.sol";
 import { DutchAuction } from "../instructions/limit/DutchAuction.sol";
+import { Exclusive } from "../instructions/limit/Exclusive.sol";
 import { FillGridAdjuster } from "../instructions/limit/FillGridAdjuster.sol";
 import { InvalidateBit, InvalidateBitExternal } from "../instructions/limit/InvalidateBit.sol";
 import { InvalidateTokenIn, InvalidateTokenInExternal, InvalidateTokenOut, InvalidateTokenOutExternal } from "../instructions/limit/InvalidateToken.sol";
@@ -31,7 +32,6 @@ import { FeeFlatIn } from "../instructions/mixin/FeeFlatIn.sol";
 import { FeeFlatOut } from "../instructions/mixin/FeeFlatOut.sol";
 import { FeeProtocol } from "../instructions/mixin/FeeProtocol.sol";
 import { FeeProtocolSurplus } from "../instructions/mixin/FeeProtocolSurplus.sol";
-
 import { Context } from "../libs/vm/VM.sol";
 
 contract Opcodes is
@@ -56,6 +56,7 @@ contract Opcodes is
         else if (opcode == OnlyTakerTokenBalanceGte.opcode.asU8()) OnlyTakerTokenBalanceGte.exec(ctx, args);
         else if (opcode == OnlyTakerTokenSupplyShareGte.opcode.asU8()) OnlyTakerTokenSupplyShareGte.exec(ctx, args);
         else if (opcode == OnlyTxOriginTokenBalanceNonZero.opcode.asU8()) OnlyTxOriginTokenBalanceNonZero.exec(ctx, args);
+        else if (opcode == Exclusive.opcode.asU8()) Exclusive.exec(ctx, args);
         else if (opcode == PrivateOrder.opcode.asU8()) PrivateOrder.exec(ctx, args);
         else if (opcode == Whitelist.opcode.asU8()) Whitelist.exec(ctx, args);
         else if (opcode == WhitelistSequential.opcode.asU8()) WhitelistSequential.exec(ctx, args);

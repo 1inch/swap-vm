@@ -5,6 +5,7 @@ pragma solidity ^0.8.27 || 0.9.0;
 /// @custom:copyright © 2025 Degensoft Ltd
 
 import { Math } from "@openzeppelin/contracts/utils/math/Math.sol";
+import { MessageHashUtils } from "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 
 import { CalldataCut } from "@1inch/solidity-utils/contracts/libraries/CalldataCut.sol";
 import { CalldataPtr, CalldataPtrLib } from "@1inch/solidity-utils/contracts/libraries/CalldataPtr.sol";
@@ -23,6 +24,7 @@ struct VM {
     uint256 nextPC;
     CalldataPtr programPtr; // Use ContextLib.program()
     CalldataPtr takerArgsPtr; // Use ContextLib.takerArgs()
+    bytes32 eip712DomainSeparator; // Use ContextLib.hashTypedData()
     function(Context memory, uint256, bytes calldata) internal dispatch;
 }
 
@@ -87,6 +89,9 @@ library ContextLib {
     /// @dev Program counter overflows program length
     error RunLoopExceedProgramLength(uint256 pc, uint256 programLength);
 
+    /// @dev Taker arguments shorter than requested length
+    error InsufficientTakerArgs(uint256 expected, uint256 actual);
+
     /// @notice Get the program bytecode from context
     /// @param ctx Execution context
     /// @return Program bytecode as calldata slice
@@ -117,6 +122,21 @@ library ContextLib {
         length = Math.min(length, data.length);
         ctx.vm.takerArgsPtr = CalldataPtrLib.from(data.slice(length));
         return data.trim(length);
+    }
+
+    /// @notice Consume and return exactly `length` bytes of taker arguments from the front
+    /// @param ctx Execution context
+    /// @param length Exact number of bytes to consume
+    /// @return Consumed taker arguments
+    function chopTakerArgs(Context memory ctx, uint256 length) internal pure returns (bytes calldata) {
+        bytes calldata data = ctx.vm.takerArgsPtr.toBytes();
+        require(data.length >= length, InsufficientTakerArgs(length, data.length));
+        ctx.vm.takerArgsPtr = CalldataPtrLib.from(data.slice(length));
+        return data.trim(length);
+    }
+
+    function hashTypedData(Context memory ctx, bytes32 structHash) internal pure returns(bytes32) {
+        return MessageHashUtils.toTypedDataHash(ctx.vm.eip712DomainSeparator, structHash);
     }
 
     /// @notice Execute program instructions sequentially

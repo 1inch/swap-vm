@@ -11,6 +11,7 @@ import { RequireMinRate } from "../instructions/common/RequireMinRate.sol";
 import { OnlyTakerTokenBalanceGte, OnlyTakerTokenBalanceNonZero, OnlyTakerTokenSupplyShareGte, OnlyTxOriginTokenBalanceNonZero } from "../instructions/common/TokenValidators.sol";
 import { ValidateSeriesEpoch, ValidateSeriesEpochExternal } from "../instructions/common/ValidateSeriesEpoch.sol";
 import { Whitelist } from "../instructions/common/Whitelist.sol";
+import { Exclusive } from "../instructions/limit/Exclusive.sol";
 import { BaseFeeAdjuster } from "../instructions/limit/BaseFeeAdjuster.sol";
 import { FillGridAdjuster } from "../instructions/limit/FillGridAdjuster.sol";
 import { InvalidateBit, InvalidateBitExternal } from "../instructions/limit/InvalidateBit.sol";
@@ -22,7 +23,6 @@ import { StaticBalances } from "../instructions/limit/StaticBalances.sol";
 import { Extruction } from "../instructions/mixin/Extruction.sol";
 import { FeeProtocol } from "../instructions/mixin/FeeProtocol.sol";
 import { FeeProtocolSurplus } from "../instructions/mixin/FeeProtocolSurplus.sol";
-
 import { Context } from "../libs/vm/VM.sol";
 
 contract LimitOpcodes is
@@ -48,6 +48,7 @@ contract LimitOpcodes is
         else if (opcode == InvalidateTokenIn.opcode.asU8()) InvalidateTokenIn.exec(ctx, args);
         else if (opcode == InvalidateTokenOut.opcode.asU8()) InvalidateTokenOut.exec(ctx, args);
         else if (opcode == ValidateSeriesEpoch.opcode.asU8()) ValidateSeriesEpoch.exec(ctx, args);
+        else if (opcode == Exclusive.opcode.asU8()) Exclusive.exec(ctx, args);
         else if (opcode == PrivateOrder.opcode.asU8()) PrivateOrder.exec(ctx, args);
         else if (opcode == LimitSwap.opcode.asU8()) LimitSwap.exec(ctx, args);
         else if (opcode == LimitSwapFullAmount.opcode.asU8()) LimitSwapFullAmount.exec(ctx, args);
