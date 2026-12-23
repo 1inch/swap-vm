@@ -35,6 +35,7 @@ import { StaticBalances } from "../../../contracts/instructions/limit/StaticBala
 import { Extruction } from "../../../contracts/instructions/mixin/Extruction.sol";
 import { FeeFlatIn } from "../../../contracts/instructions/mixin/FeeFlatIn.sol";
 import { FeeFlatOut } from "../../../contracts/instructions/mixin/FeeFlatOut.sol";
+import { SimpleSettle } from "../../../contracts/instructions/settle/SimpleSettle.sol";
 
 import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
 
@@ -240,7 +241,7 @@ contract OpcodeGas is Test {
             preTransferOutData: "",
             postTransferOutTarget: address(0),
             postTransferOutData: "",
-            program: program
+            program: bytes.concat(SimpleSettle.build(), program)
         }));
     }
 

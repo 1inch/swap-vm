@@ -138,7 +138,7 @@ library Exclusive {
             revert ExclusiveSignatureExpired(); // signature expired, but exclusivity window has not ended
         }
 
-        if (ctx.query.isExactIn) ctx.swap.amountOut = takerAmount;
+        if (ctx.query.takerTraits.isExactIn()) ctx.swap.amountOut = takerAmount;
         else ctx.swap.amountIn = takerAmount;
 
         (uint256 quotedAmountIn, uint256 quotedAmountOut) = (ctx.swap.amountIn, ctx.swap.amountOut);

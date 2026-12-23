@@ -18,6 +18,7 @@ import { Deadline } from "../../../contracts/instructions/common/Controls.sol";
 import { InvalidateTokenOut } from "../../../contracts/instructions/limit/InvalidateToken.sol";
 import { LimitSwap } from "../../../contracts/instructions/limit/LimitSwap.sol";
 import { StaticBalances } from "../../../contracts/instructions/limit/StaticBalances.sol";
+import { SimpleSettle } from "../../../contracts/instructions/settle/SimpleSettle.sol";
 
 import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
 
@@ -86,7 +87,7 @@ contract NativeOrderGas is Test {
     // === Escrow lifecycle ===
 
     function test_gas_NativeOrder_create() public {
-        makerOrder = _buildOrder();
+        makerOrder = _buildOrder(true);
         uint40 expiration = uint40(block.timestamp + EXPIRY_OFFSET);
         vm.prank(maker);
         factory.create{ value: WETH_AMOUNT }(makerOrder.traits, keccak256(makerOrder.data), expiration);
@@ -172,7 +173,7 @@ contract NativeOrderGas is Test {
     }
 
     function _createEscrow() internal {
-        makerOrder = _buildOrder();
+        makerOrder = _buildOrder(true);
         uint40 expiration = uint40(block.timestamp + EXPIRY_OFFSET);
         bytes32 dataHash = keccak256(makerOrder.data);
         nativeOrder = NativeOrderLib.encode(maker, makerOrder.traits, dataHash, expiration);
@@ -192,17 +193,18 @@ contract NativeOrderGas is Test {
         weth.approve(address(swapVM), WETH_AMOUNT);
         vm.stopPrank();
 
-        order = _buildOrder();
+        order = _buildOrder(false);
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(makerPK, swapVM.hash(order));
         takerData = _takerData(isExactIn, abi.encodePacked(r, s, v));
     }
 
-    function _buildOrder() internal view returns (ISwapVM.Order memory) {
+    /// @param native Escrow order, settled by SimpleSettle to the seller; otherwise the seller's own signed order
+    function _buildOrder(bool native) internal view returns (ISwapVM.Order memory) {
         MakerTraitsLib.Args memory args;
         args.maker = maker;
-        args.receiver = maker;
         (args.tokenA, args.tokenB) = isAToB ? (address(dai), address(weth)) : (address(weth), address(dai));
         args.program = bytes.concat(
+            native ? SimpleSettle.build(false, false, false, maker) : SimpleSettle.build(),
             Deadline.build(uint40(block.timestamp + EXPIRY_OFFSET)),
             StaticBalances.build(isAToB ? DAI_AMOUNT : WETH_AMOUNT, isAToB ? WETH_AMOUNT : DAI_AMOUNT),
             InvalidateTokenOut.build(),

@@ -17,6 +17,7 @@ import { PeggedSwap } from "../../../contracts/instructions/amm/PeggedSwap.sol";
 import { XYCConcentrateSwap } from "../../../contracts/instructions/amm/XYCConcentrate.sol";
 import { XYCSwap } from "../../../contracts/instructions/amm/XYCSwap.sol";
 import { FeeFlatIn } from "../../../contracts/instructions/mixin/FeeFlatIn.sol";
+import { AquaSettle } from "../../../contracts/instructions/settle/AquaSettle.sol";
 
 import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
 
@@ -351,7 +352,7 @@ contract AquaRouterGas is Test {
             preTransferOutData: "",
             postTransferOutTarget: address(0),
             postTransferOutData: "",
-            program: program
+            program: bytes.concat(AquaSettle.build(), program)
         }));
 
         bytes32 orderHash = swapVM.hash(order);

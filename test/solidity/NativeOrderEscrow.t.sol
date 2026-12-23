@@ -16,6 +16,7 @@ import { Test } from "forge-std/Test.sol";
 import { NativeOrderEscrow } from "../../contracts/extensions/native-order/NativeOrderEscrow.sol";
 import { NativeOrderFactory } from "../../contracts/extensions/native-order/NativeOrderFactory.sol";
 import { NativeOrder, NativeOrderLib } from "../../contracts/extensions/native-order/NativeOrderLib.sol";
+import { SettleLib } from "../../contracts/libs/SettleLib.sol";
 import { OrderRegistrator } from "../../contracts/extensions/OrderRegistrator.sol";
 
 import { Deadline, Salt } from "../../contracts/instructions/common/Controls.sol";
@@ -932,7 +933,7 @@ contract NativeOrderEscrowTest is Test {
 
     function _expectBadSignature(bytes memory signature) private {
         vm.expectRevert(abi.encodeWithSelector(
-            OrderRegistrator.BadSignature.selector, address(escrow), router.hash(filledOrder), signature
+            SettleLib.BadSignature.selector, address(escrow), router.hash(filledOrder), signature
         ));
     }
 

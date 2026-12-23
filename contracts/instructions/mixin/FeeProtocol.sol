@@ -134,7 +134,7 @@ library FeeProtocol {
                     ctx.query.taker,
                     ctx.query.tokenIn,
                     ctx.query.tokenOut,
-                    ctx.query.isExactIn
+                    ctx.query.takerTraits.isExactIn()
                 );
 
                 if (!takeFlatFee) feeBps = 0;
@@ -169,7 +169,7 @@ library FeeProtocol {
             // Initial maker estimated receive is max to charge no surplus fees, reassigned by FeeProtocolSurplus
             ctx.fee.surplusEstimation = type(uint256).max;
 
-            if (ctx.query.isExactIn) {
+            if (ctx.query.takerTraits.isExactIn()) {
                 totalFeeAmount = ctx.swap.amountIn * totalFeeBps / (BPS + totalFeeBps);
                 unchecked { ctx.swap.amountIn -= totalFeeAmount; }
 
@@ -187,7 +187,7 @@ library FeeProtocol {
             // Initial maker estimated spend is zero to charge no surplus fees, reassigned by FeeProtocolSurplus
             ctx.fee.surplusEstimation = 0;
 
-            if (!ctx.query.isExactIn) ctx.swap.amountOut += ctx.swap.amountOut * totalFeeBps / BPS;
+            if (!ctx.query.takerTraits.isExactIn()) ctx.swap.amountOut += ctx.swap.amountOut * totalFeeBps / BPS;
             ctx.runLoop();
             totalFeeAmount = ctx.swap.amountOut * totalFeeBps / (BPS + totalFeeBps);
             unchecked { ctx.swap.amountOut -= totalFeeAmount; }

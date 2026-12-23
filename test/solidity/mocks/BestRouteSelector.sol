@@ -10,6 +10,7 @@ import { FeeMetaLib, FeeReceiverLib } from "../../../contracts/libs/ProtocolFee.
 import { Context, ProtocolFee, SwapQuery, SwapRegisters, VM } from "../../../contracts/libs/vm/VM.sol";
 
 import { OpcodesDebug } from "../../../contracts/opcodes/OpcodesDebug.sol";
+import { Opcodes } from "../../../contracts/opcodes/Opcodes.sol";
 
 /**
  * @title BestRouteSelector
@@ -40,7 +41,7 @@ contract BestRouteSelector is OpcodesDebug {
     error BestRouteSelectorInvalidArgs();
     error BestRouteSelectorNoBranches();
 
-    constructor(address) {}
+    constructor(address) Opcodes(address(0), address(0)) {}
 
     function extruction(
         bool isStaticContext,

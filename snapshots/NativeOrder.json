@@ -1,11 +1,11 @@
 {
-  "swap_exactOut": "106741",
-  "swap_exactIn": "106718",
-  "referenceEoaSwap_exactOut": "108167",
-  "referenceEoaSwap_exactIn": "108144",
-  "quote_exactOut": "18154",
-  "quote_exactIn": "18126",
-  "create": "137873",
-  "cancelExpiredForReward": "60498",
-  "cancel": "22861"
+  "swap_exactOut": "106241",
+  "swap_exactIn": "106194",
+  "referenceEoaSwap_exactOut": "107578",
+  "referenceEoaSwap_exactIn": "107531",
+  "quote_exactOut": "18275",
+  "quote_exactIn": "18228",
+  "create": "137398",
+  "cancelExpiredForReward": "60210",
+  "cancel": "22573"
 }

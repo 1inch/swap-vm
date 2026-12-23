@@ -55,7 +55,7 @@ library FeeFlatOut {
     function exec(Context memory ctx, bytes calldata args) internal {
         uint24 feeBps = parse(args);
 
-        if (!ctx.query.isExactIn) ctx.swap.amountOut += (ctx.swap.amountOut * feeBps).ceilDiv(BPS - feeBps);
+        if (!ctx.query.takerTraits.isExactIn()) ctx.swap.amountOut += (ctx.swap.amountOut * feeBps).ceilDiv(BPS - feeBps);
         ctx.runLoop();
         ctx.swap.amountOut -= (ctx.swap.amountOut * feeBps).ceilDiv(BPS);
     }

@@ -22,6 +22,7 @@ import { Whitelist } from "../../contracts/instructions/common/Whitelist.sol";
 import { OnlyTakerTokenBalanceNonZero } from "../../contracts/instructions/common/TokenValidators.sol";
 import { InvalidateTokenIn, InvalidateTokenOut } from "../../contracts/instructions/limit/InvalidateToken.sol";
 import { Exclusive } from "../../contracts/instructions/limit/Exclusive.sol";
+import { SimpleSettle } from "../../contracts/instructions/settle/SimpleSettle.sol";
 import { RequireMinRate } from "../../contracts/instructions/common/RequireMinRate.sol";
 import { PiecewiseLinearSurcharge } from "../../contracts/instructions/limit/PiecewiseLinearSurcharge.sol";
 import { LimitSwap } from "../../contracts/instructions/limit/LimitSwap.sol";
@@ -111,7 +112,7 @@ contract ExclusiveTest is Test {
     }
 
     /// @dev Builds the order with following scheme:
-    /// StaticBalances -> FeeProtocolSurplus -> Whitelist(GOOD)
+    /// SimpleSettle -> StaticBalances -> FeeProtocolSurplus -> Whitelist(GOOD)
     ///   /* false */ feeProtocolBad  -> Exclusive(EXCL) -> OnlyTakerTokenBalanceNonZero -> Jump(AUCT)
     /// GOOD:
     ///   /* true  */ feeProtocolGood -> Exclusive(EXCL)
@@ -130,6 +131,7 @@ contract ExclusiveTest is Test {
         allowed[0] = whitelistedTaker;
 
         bytes memory prefix = bytes.concat(
+            SimpleSettle.build(),
             StaticBalances.build(balanceA, balanceB),
             FeeProtocolSurplus.build(sell, uint128(sell ? balanceA : balanceB))
         );
@@ -1248,7 +1250,7 @@ contract ExclusiveTest is Test {
         vm.prank(maker);
         tokenA.approve(address(swapVM), type(uint256).max);
 
-        bytes memory prefix = StaticBalances.build(BALANCE_A, BALANCE_B); // balanceIn = BALANCE_B, balanceOut = BALANCE_A
+        bytes memory prefix = bytes.concat(SimpleSettle.build(), StaticBalances.build(BALANCE_A, BALANCE_B));
         uint16 exclPC = uint16(prefix.length + Exclusive.sizeOf());
         bytes memory program = bytes.concat(
             prefix,

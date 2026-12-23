@@ -54,7 +54,7 @@ library FeeFlatIn {
     function exec(Context memory ctx, bytes calldata args) internal {
         uint24 feeBps = parse(args);
 
-        if (ctx.query.isExactIn) {
+        if (ctx.query.takerTraits.isExactIn()) {
             uint256 fee = (ctx.swap.amountIn * feeBps).ceilDiv(BPS);
             ctx.swap.amountIn -= fee;
 

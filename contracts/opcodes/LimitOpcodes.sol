@@ -4,6 +4,8 @@ pragma solidity ^0.8.27 || 0.9.0;
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
 
+import { IWETH } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
+
 import { Deadline, Salt } from "../instructions/common/Controls.sol";
 import { Jump, JumpIfDirection } from "../instructions/common/Jumps.sol";
 import { PrivateOrder } from "../instructions/common/PrivateOrder.sol";
@@ -23,15 +25,34 @@ import { StaticBalances } from "../instructions/limit/StaticBalances.sol";
 import { Extruction } from "../instructions/mixin/Extruction.sol";
 import { FeeProtocol } from "../instructions/mixin/FeeProtocol.sol";
 import { FeeProtocolSurplus } from "../instructions/mixin/FeeProtocolSurplus.sol";
+import { SignedOrder, SimpleSettle } from "../instructions/settle/SimpleSettle.sol";
+
 import { Context } from "../libs/vm/VM.sol";
 
-contract LimitOpcodes is
+abstract contract LimitOpcodes is
+    SignedOrder,
     InvalidateBitExternal,
     InvalidateTokenInExternal,
     InvalidateTokenOutExternal,
     ValidateSeriesEpochExternal
 {
     error UnknownOpcode(uint256 opcode);
+    error UnknownSettlement(uint256 opcode);
+
+    /// @notice WETH, SimpleSettle pays and unwraps native coin through it
+    IWETH public immutable WETH;
+
+    /// @param weth Address of WETH, SimpleSettle pays and unwraps native coin through it
+    constructor(address weth) {
+        WETH = IWETH(weth);
+    }
+
+    /// @notice Settlement dispatcher, for the settlement the program starts with
+    function _runSettlement(Context memory ctx) internal {
+        (uint256 opcode, bytes calldata args) = ctx.settlement();
+             if (opcode == SimpleSettle.opcode.asU8()) SimpleSettle.exec(ctx, args, address(WETH), _checkSignature);
+        else revert UnknownSettlement(opcode);
+    }
 
     /// @notice Opcode direct dispatcher
     function _runOpcode(Context memory ctx, uint256 opcode, bytes calldata args) internal virtual {

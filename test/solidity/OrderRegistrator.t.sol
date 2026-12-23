@@ -8,16 +8,19 @@ import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
 import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
 
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
-import { EIP8141ClaimRegistry } from "@1inch/solidity-utils/contracts/mixins/EIP8141SignatureVerifier.sol";
 
 import { Test } from "forge-std/Test.sol";
 
+import { EIP8141ClaimRegistry, EIP8141SignatureVerifier } from "../../contracts/extensions/EIP8141SignatureVerifier.sol";
 import { OrderRegistrator } from "../../contracts/extensions/OrderRegistrator.sol";
 import { OrderRegistratorLib } from "../../contracts/extensions/OrderRegistrator.sol";
+import { AquaSettle } from "../../contracts/instructions/settle/AquaSettle.sol";
+import { SimpleSettle } from "../../contracts/instructions/settle/SimpleSettle.sol";
+import { SettleLib } from "../../contracts/libs/SettleLib.sol";
 
 import { ISwapVM } from "../../contracts/interfaces/ISwapVM.sol";
 
-import { DeployCode, LimitSwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
+import { DeployCode, SwapVMRouter, TraitsHelper } from "./helpers/SwapVMTestSetup.sol";
 
 import { ERC1271MakerMock } from "./mocks/ERC1271MakerMock.sol";
 
@@ -26,7 +29,7 @@ contract OrderRegistratorTest is Test {
     uint256 private constant _ANNOUNCED_AT = 1_234_567;
 
     Aqua public aqua;
-    LimitSwapVMRouter public swapVM;
+    SwapVMRouter public swapVM;
     TraitsHelper internal orders;
     TokenMock public tokenA;
     TokenMock public tokenB;
@@ -69,7 +72,7 @@ contract OrderRegistratorTest is Test {
         bytes memory key = abi.encodePacked(uint64(0), bytes32(uint256(42)));
         bytes4 tag = bytes4(keccak256("EIP8141Signature(bytes32 verifier, uint8 offset, bytes pubkey))"));
         bytes memory signature = abi.encodePacked(tag, verifier, uint8(8), key);
-        EIP8141ClaimRegistry registry = OrderRegistrator(address(swapVM)).claimVerifier();
+        EIP8141ClaimRegistry registry = EIP8141SignatureVerifier(address(swapVM)).claimVerifier();
         vm.prank(maker);
         registry.authorizeConfig(verifier, 8, key);
         vm.mockCall(
@@ -100,7 +103,7 @@ contract OrderRegistratorTest is Test {
         bytes memory signature = hex"deadbeef";
 
         vm.expectRevert(abi.encodeWithSelector(
-            OrderRegistrator.BadSignature.selector,
+            SettleLib.BadSignature.selector,
             maker,
             orderHash,
             signature
@@ -121,6 +124,7 @@ contract OrderRegistratorTest is Test {
     }
 
     function test_RegisterActiveAquaOrder() public {
+        swapVM = DeployCode.AquaSwapVMRouter(address(aqua), address(0), address(this), "SwapVM", "1.0.0");
         ISwapVM.Order memory order = _buildOrder(maker, true);
         bytes32 orderHash = swapVM.hash(order);
         _ship(order);
@@ -135,6 +139,7 @@ contract OrderRegistratorTest is Test {
     }
 
     function test_RevertIfAquaOrderIsNotActive() public {
+        swapVM = DeployCode.AquaSwapVMRouter(address(aqua), address(0), address(this), "SwapVM", "1.0.0");
         ISwapVM.Order memory order = _buildOrder(maker, true);
         bytes32 orderHash = swapVM.hash(order);
 
@@ -160,7 +165,7 @@ contract OrderRegistratorTest is Test {
             usePermit2: false,
             allowZeroAmountIn: false,
             receiver: address(0),
-            program: ""
+            program: useAqua ? AquaSettle.build() : SimpleSettle.build()
         }));
     }
 

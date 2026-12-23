@@ -9,7 +9,7 @@ import { PatchSwapRegisters, PrintFee, PrintFreeMemoryPointer, PrintGasLeft, Pri
 import { Context } from "../libs/vm/VM.sol";
 import { Opcodes } from "./Opcodes.sol";
 
-contract OpcodesDebug is Opcodes {
+abstract contract OpcodesDebug is Opcodes {
     function _runOpcode(Context memory ctx, uint256 opcode, bytes calldata args) internal override {
              if (opcode == PrintSwapRegisters.opcode.asU8()) PrintSwapRegisters.exec(ctx, args);
         else if (opcode == PrintSwapQuery.opcode.asU8()) PrintSwapQuery.exec(ctx, args);

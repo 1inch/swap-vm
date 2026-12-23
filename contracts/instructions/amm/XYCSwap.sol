@@ -34,7 +34,7 @@ library XYCSwap {
     }
 
     function exec(Context memory ctx, bytes calldata) internal pure {
-        if (ctx.query.isExactIn) {
+        if (ctx.query.takerTraits.isExactIn()) {
             // Floor division for tokenOut favors maker
             ctx.swap.amountOut = ctx.swap.amountIn * ctx.swap.balanceOut / (ctx.swap.balanceIn + ctx.swap.amountIn);
         } else {

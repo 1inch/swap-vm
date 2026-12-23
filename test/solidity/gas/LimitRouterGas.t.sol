@@ -13,6 +13,7 @@ import { InvalidateBit } from "../../../contracts/instructions/limit/InvalidateB
 import { InvalidateTokenIn } from "../../../contracts/instructions/limit/InvalidateToken.sol";
 import { LimitSwap } from "../../../contracts/instructions/limit/LimitSwap.sol";
 import { StaticBalances } from "../../../contracts/instructions/limit/StaticBalances.sol";
+import { SimpleSettle } from "../../../contracts/instructions/settle/SimpleSettle.sol";
 
 import { ISwapVM } from "../../../contracts/interfaces/ISwapVM.sol";
 
@@ -300,7 +301,7 @@ contract LimitRouterGas is Test {
             preTransferOutData: "",
             postTransferOutTarget: address(0),
             postTransferOutData: "",
-            program: program
+            program: bytes.concat(SimpleSettle.build(), program)
         }));
 
         bytes32 orderHash = swapVM.hash(order);

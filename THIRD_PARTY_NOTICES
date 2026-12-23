@@ -31,6 +31,15 @@ License: /LICENSES/MIT-1inch.txt
 
 ================================================================================
 
+Component: @1inch/solidity-utils (EIP8141SignatureVerifier.sol, vendored with adjusted ECDSA import)
+Repo: https://github.com/1inch/solidity-utils
+Version: a710e552a6ddd8b2fa48d7e2bcbe04f125d5a007
+License: MIT
+Copyright: © 2019, 1inch
+License: /LICENSES/MIT-1inch.txt
+
+================================================================================
+
 Component: @1inch/aqua
 Repo: https://github.com/1inch/aqua
 Version: v1.0.0
