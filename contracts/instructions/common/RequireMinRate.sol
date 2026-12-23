@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Degensoft-SwapVM-1.1
-pragma solidity ^0.8.27;
+pragma solidity ^0.8.27 || 0.9.0;
 
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
@@ -14,7 +14,6 @@ import { Context } from "../../libs/vm/VM.sol";
 /// @notice RequireMinRate opcode, maker-favor rate guard, fails if rate is worse than specified
 ///   Validates final amounts after rest of strategy executed
 /// @dev Encoding: [uint64 rateA, uint64 rateB]
-/// @dev Supports only single direction swaps
 library RequireMinRate {
     using CalldataParse for bytes;
     using OpcodeHeader for MemoryPtr;

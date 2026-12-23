@@ -71,7 +71,7 @@ Every instruction is a library with `opcode`, `build(...)`, `parse(...)` and `ex
 | Fees         | `FeeFlatIn` / `FeeFlatOut` (LP fee, `BPS = 1e7`), `FeeProtocol` (third-party flat and surplus fees; fixed receivers or an `IProtocolFeeProvider`) |
 | Debug        | `Print*`, `PatchSwapRegisters` — only in `*Debug` routers |
 
-> Instruction order is security-critical: the same instructions in another order price differently. `DynamicBalances` and fee instructions wrap the rest of the program through `ctx.runLoop()`, so they come first. Audit every program before production use. See [DESCRIPTION.md](docs/DESCRIPTION.md).
+> Instruction order is security-critical because instructions read and write the same balance and amount registers. An instruction that calls `ctx.runLoop()` runs the rest of the program before it resumes, so earlier wrappers finish after later ones. Their order determines which adjustments are included when the program prices a swap, checks a limit, or updates reserves. The VM does not enforce that order. Audit every program before production use. See [Wrapping instructions](docs/DESCRIPTION.md#wrapping-instructions).
 
 ## Routers
 
@@ -104,8 +104,8 @@ contract MyRouter is SwapVM, Opcodes {
 // Sell 0.5 WETH for 1000 USDC. USDC < WETH by address, so USDC is tokenA.
 bytes memory program = bytes.concat(
     StaticBalances.build(1000e6, 0.5e18), // (balanceA, balanceB)
-    LimitSwap.build(USDC, WETH),          // taker pays USDC, receives WETH
-    InvalidateTokenOut.build()            // partial fills, capped at 0.5 WETH in total
+    InvalidateTokenOut.build(),           // partial fills, capped at 0.5 WETH in total
+    LimitSwap.build(USDC, WETH)           // taker pays USDC, receives WETH
 );
 
 ISwapVM.Order memory order = MakerTraitsLib.build(MakerTraitsLib.Args({

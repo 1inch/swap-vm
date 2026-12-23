@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Degensoft-SwapVM-1.1
-pragma solidity ^0.8.27;
+pragma solidity ^0.8.27 || 0.9.0;
 
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
@@ -19,8 +19,6 @@ import { Context } from "../../libs/vm/VM.sol";
 ///   or InvalidateTokenIn for `adjustIn = false`, applies discount to full order not separate fills
 library BaseFeeAdjuster {
     using CalldataParse for bytes;
-
-    using MemoryPtrLib for MemoryPtr;
     using OpcodeHeader for MemoryPtr;
 
     Opcode constant opcode = Opcode.BaseFeeAdjuster;

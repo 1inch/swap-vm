@@ -131,7 +131,7 @@ library Strategies {
         return ptr.resolve();
     }
 
-    /// @notice Concentrated liquidity AMM order: `FeeFlatIn` + [`Decay`] + `XYCConcentrateSwap`, a constant-product
+    /// @notice Concentrated liquidity AMM order: [`Decay`] + `FeeFlatIn` + `XYCConcentrateSwap`, a constant-product
     ///   curve over the maker's Aqua reserves with liquidity concentrated in the price range, both directions
     /// @dev Balances are Aqua supplied
     function buildXYCConcentrateOrder(
@@ -140,14 +140,14 @@ library Strategies {
     ) internal pure returns (bytes memory) {
         MemoryPtr ptr = MemoryPtrLib.alloc(
             _checkPrefix(prefix) +
-            FeeFlatIn.sizeOf() +
             (args.decayPeriod != 0 ? Decay.sizeOf() : 0) +
+            FeeFlatIn.sizeOf() +
             XYCConcentrateSwap.sizeOf()
         );
 
         for (uint256 i; i < prefix.length; i++) ptr = ptr.push(prefix[i]);
-        ptr = FeeFlatIn.build(ptr, args.feeBps);
         if (args.decayPeriod != 0) ptr = Decay.build(ptr, args.decayPeriod);
+        ptr = FeeFlatIn.build(ptr, args.feeBps);
         ptr = XYCConcentrateSwap.build(ptr, args.sqrtPriceMin, args.sqrtPriceMax);
 
         return ptr.resolve();
@@ -176,7 +176,7 @@ library Strategies {
     ///     `allowMultipleFills` caps cumulative output for sell orders or input for buy orders; otherwise
     ///     `InvalidateBit` with the maker-scoped `nonce` lets the order fill once
     ///   - Fill grid, `FillGridAdjuster`: `fillBps` and `adjustBps` redistribute the final auction surcharge by
-    ///     fill percentage. Empty arrays disable
+    ///     fill percentage. Requires `allowPartialFills` and the auction. Empty arrays disable
     ///   Time fields with `Time.RELATIVE_TIME_FLAG` set count from the order announcement
     function buildFusionOrder(
         bytes[] calldata prefix,
@@ -199,6 +199,8 @@ library Strategies {
         require(hasOracle || args.oracleMarketValue == 0, OrderInconsistent());
         // Gas bump consumes the auction surcharge
         require(hasAuction || !hasGasBump, OrderInconsistent());
+        // The fill grid adjusts the auction surcharge for partial fills
+        require(!hasFillGrid || (args.allowPartialFills && hasAuction), OrderInconsistent());
         // The limit price itself never carries a surplus fee
         uint256 balanceIn = args.direction ? args.balanceA : args.balanceB;
         uint256 balanceOut = args.direction ? args.balanceB : args.balanceA;

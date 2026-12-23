@@ -18,8 +18,8 @@ import { Context } from "../../libs/vm/VM.sol";
 /// @dev Encoding: [uint24 feeBps]
 /// @dev In combination with AMM auto-reinvesting curves may cause superadditive behavior
 ///   Fees are deposited against swap direction causing a price rollback effect `swap(a) + swap(b) > swap(c)`
-///   In combination with DynamicBalances consider apply the fee opcode first
-/// @dev Apply the fee before FeeProtocol opcode to keep fee percentage basis aligned
+///   In combination with DynamicBalances, apply the fee opcode first
+/// @dev For protocol fees in token out, apply FeeFlatOut before FeeProtocol to keep fee percentage basis aligned
 library FeeFlatOut {
     using CalldataParse for bytes;
     using OpcodeHeader for MemoryPtr;

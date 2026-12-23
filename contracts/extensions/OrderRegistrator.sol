@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: LicenseRef-Degensoft-SwapVM-1.1
-pragma solidity ^0.8.27;
+pragma solidity ^0.8.27 || 0.9.0;
 
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2026 Degensoft Ltd
 
 import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
 
-import { ECDSA } from "@1inch/solidity-utils/contracts/libraries/ECDSA.sol";
+import { EIP8141SignatureVerifier } from "@1inch/solidity-utils/contracts/mixins/EIP8141SignatureVerifier.sol";
 
 import { ISwapVM } from "../interfaces/ISwapVM.sol";
 
 import { StorageSlots } from "../libs/StorageSlots.sol";
-import { MakerTraits, MakerTraitsLib } from "../libs/traits/MakerTraits.sol";
 
 library OrderRegistratorLib {
     /// @dev Order already known
@@ -46,9 +45,7 @@ library OrderRegistratorLib {
     }
 }
 
-abstract contract OrderRegistrator {
-    using ECDSA for address;
-    using MakerTraitsLib for MakerTraits;
+abstract contract OrderRegistrator is EIP8141SignatureVerifier {
 
     /// @dev Emitted when an order is registered.
     event OrderRegistered(ISwapVM.Order order, bytes signature);
@@ -77,7 +74,7 @@ abstract contract OrderRegistrator {
             (address tokenA, address tokenB) = order.traits.tokens(order.data);
             AQUA.safeBalances(order.maker, address(this), orderHash, tokenA, tokenB);
         } else {
-            require(order.maker.recoverOrIsValidSignature(orderHash, signature), BadSignature(order.maker, orderHash, signature));
+            require(_verifySignature(order.maker, orderHash, signature), BadSignature(order.maker, orderHash, signature));
         }
 
         OrderRegistratorLib.announce(orderHash);

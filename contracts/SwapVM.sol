@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Degensoft-SwapVM-1.1
-pragma solidity 0.8.30;
+pragma solidity 0.8.30 || 0.9.0;
 
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
@@ -10,7 +10,6 @@ import { Pausable } from "@openzeppelin/contracts/utils/Pausable.sol";
 import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
 
 import { CalldataPtrLib } from "@1inch/solidity-utils/contracts/libraries/CalldataPtr.sol";
-import { ECDSA } from "@1inch/solidity-utils/contracts/libraries/ECDSA.sol";
 import { IERC20, IWETH, SafeERC20 } from "@1inch/solidity-utils/contracts/libraries/SafeERC20.sol";
 import { OnlyWethReceiver } from "@1inch/solidity-utils/contracts/mixins/OnlyWethReceiver.sol";
 import { PermitAndCall } from "@1inch/solidity-utils/contracts/mixins/PermitAndCall.sol";
@@ -32,7 +31,6 @@ import { Context, ProtocolFee, SwapQuery, SwapRegisters, VM } from "./libs/vm/VM
 /// @dev Abstract contract that must be inherited by routers defining instruction sets
 /// @dev This contract is Ownable via Rescuable mixin
 abstract contract SwapVM is EIP712, Pausable, OnlyWethReceiver, Rescuable, PermitAndCall, OrderRegistrator {
-    using ECDSA for address;
     using SafeERC20 for IERC20;
     using SafeERC20 for IWETH;
 
@@ -230,7 +228,7 @@ abstract contract SwapVM is EIP712, Pausable, OnlyWethReceiver, Rescuable, Permi
             (ctx.swap.balanceIn, ctx.swap.balanceOut) = AQUA.safeBalances(order.maker, address(this), orderHash, tokenIn, tokenOut);
         } else {
             bytes calldata signature = takerTraits.signature(takerData);
-            require(order.maker.recoverOrIsValidSignature(orderHash, signature), BadSignature(order.maker, orderHash, signature));
+            require(_verifySignature(order.maker, orderHash, signature), BadSignature(order.maker, orderHash, signature));
         }
 
         uint256 originalAquaBalanceIn = ctx.swap.balanceIn;

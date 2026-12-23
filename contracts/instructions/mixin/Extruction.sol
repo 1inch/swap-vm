@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LicenseRef-Degensoft-SwapVM-1.1
-pragma solidity ^0.8.27;
+pragma solidity ^0.8.27 || 0.9.0;
 
 /// @custom:license-url https://github.com/1inch/swap-vm/blob/main/LICENSES/SwapVM-1.1.txt
 /// @custom:copyright © 2025 Degensoft Ltd
@@ -25,7 +25,7 @@ import { IExtruction } from "../interfaces/IExtruction.sol";
 ///   or using StaticBalances with InvalidateTokenIn or InvalidateTokenOut before Extruction for amount-limited strategies
 ///
 ///   Taker should employ threshold to guard the min exchange rate
-///   SwapVM guards taker-specified amount to be unchanged by the strategy execution
+///   SwapVM guards the taker-specified amount to ensure it is unchanged / not increased by strategy execution
 /// @dev Execution of the opcode multiple times in strategy flow may lead to quote / swap divergence:
 ///   In swap mode extruction target may update storage affecting future executions while in quote mode storage could be only read
 library Extruction {

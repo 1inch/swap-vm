@@ -8,6 +8,7 @@ import { Aqua } from "@1inch/aqua/contracts/Aqua.sol";
 import { IAqua } from "@1inch/aqua/contracts/interfaces/IAqua.sol";
 
 import { TokenMock } from "@1inch/solidity-utils/contracts/mocks/TokenMock.sol";
+import { EIP8141ClaimRegistry } from "@1inch/solidity-utils/contracts/mixins/EIP8141SignatureVerifier.sol";
 
 import { Test } from "forge-std/Test.sol";
 
@@ -58,6 +59,26 @@ contract OrderRegistratorTest is Test {
 
         swapVM.registerOrder(order, signature);
 
+        assertEq(swapVM.announcedAt(orderHash), _ANNOUNCED_AT);
+    }
+
+    function test_RegisterOrderWithClaim() public {
+        ISwapVM.Order memory order = _buildOrder(maker, false);
+        bytes32 orderHash = swapVM.hash(order);
+        bytes32 verifier = bytes32(uint256(1));
+        bytes memory key = abi.encodePacked(uint64(0), bytes32(uint256(42)));
+        bytes4 tag = bytes4(keccak256("EIP8141Signature(bytes32 verifier, uint8 offset, bytes pubkey))"));
+        bytes memory signature = abi.encodePacked(tag, verifier, uint8(8), key);
+        EIP8141ClaimRegistry registry = OrderRegistrator(address(swapVM)).claimVerifier();
+        vm.prank(maker);
+        registry.authorizeConfig(verifier, 8, key);
+        vm.mockCall(
+            vm.computeCreateAddress(address(registry), 1),
+            abi.encodePacked(verifier, uint8(40), uint8(40), key, uint64(0), orderHash),
+            abi.encode(true)
+        );
+        vm.warp(_ANNOUNCED_AT);
+        swapVM.registerOrder(order, signature);
         assertEq(swapVM.announcedAt(orderHash), _ANNOUNCED_AT);
     }
 
